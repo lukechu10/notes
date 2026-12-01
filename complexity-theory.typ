@@ -1088,13 +1088,24 @@ Use an encoding whose eligible programs can be listed in $O(B)$ time per phase. 
   - *Dependence on the encoding.* Each extra program bit halves its time share. The factor can be enormous, and the guarantee does not turn an exponential-time solver into a polynomial-time one.
 ]
 
-== Time budget to probability slice
+== Distributional universal search
 
-In search we do not know which solver to run. In the next appendix we do not know which generator's outputs the reduction will need. Instead of giving a program a share of *time*, give a generator a share of *probability*: a fair bit stream starts with its prefix-free code with probability $w_G=2^(-abs(G))$.
+In the original universal search problem, we are given some predicate $V subset.eq X times Y$, a particular input $x in X$, and asked to find some $y in Y$ such that $V(x, y) = 1$. A natural extension of this is to generalise $V$ to a distribution $D$ over $X times Y$. Now, given some input $x in X$, the task is to sample from the conditional distribution $D_x$ for $y$.
+
+Unfortunately, even if $D$ is polynomial-time samplable, there is no guarantee that $D_x$ is polynomial-time samplable.
+Furthermore, for search, $V(x,y)$ is a property of a specific input $x$ and it's witness $y$. For distributional search, whether the $y$ sampled is valid or not is not a property of $x$ and $y$ alone, but of the entire distribution. This makes it difficult to verify whether a sampled $y$ is valid or not. So this naive generalisation of universal search is not very useful.
+
+== Universal distribution
+
+Levin's universal search lets us find a witness for a particular input $x$ in asymptotically optimal time, even if we don't know the optimal algorithm (except for universal search itself!).
+
+For showing that a certain problem is complete for a distributional class, we need to show that any problem in that class can be reduced to the complete problem. In particular, we will need to show that any distributional problem $(L,D)$, where $D$ is polynomial-time samplable, is dominated by some universal distibution. But the universal distribution does not _know_ which sampler to run, similar to how universal search does not know which solver to run.
+
+To solution is similar to universal search. Instead of giving every program a share of time, we give every generator a share of probability. The universal distribution is a mixture of all polynomial-time samplable distributions, weighted by the length of their generating programs.
 
 #lemma[Domination by a mixture][
-  Suppose a sampler selects generator $G$ with probability $w_G>0$ and, conditional on that choice, samples from $D_G$. If $mu$ is its output distribution, then for every event $F$,
-  $ D_G (F) <= mu(F)/w_G. $
+  Suppose a sampler selects generator $G$ with probability $w_G = 2^(-abs(G))>0$ and, conditional on that choice, samples from $D_G$. If $mu$ is its output distribution, then for every event $F$,
+  $ D_G (F) <= mu(F)/w_G = mu(F) 2^abs(G). $
 ]
 
 #proof[
