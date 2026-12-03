@@ -882,13 +882,17 @@ Classical probabilities, after all, can also be described by a state vector in s
 
 = Quantum Average Case Complexity
 
-== Axis of Quantum Average Case Complexity
+== Axes of Quantum Average Case Complexity
 
-- Quantize the sampler: $class.PSamp -> class.BQPSamp$
-- Quantize the algorithm: $class.AvgBPP -> class.AvgBQP$
-- Quantize the reduction: $class.AvgBPP <=_T class.AvgBPP -> class.AvgBQP <=_T class.AvgBQP$
-- Quantize the inputs $x in {0,1}^n -> rho in cal(M)(CC^(2^n))$.
-- Quantize search to decision
+A classical distributional problem specifies a task and a distribution over instances. To study its complexity we also specify what the solver can do and how it may use a solver for another problem. Each of these choices can be quantized separately:
+
++ *Sampler ($class.PSamp -> class.BQPSamp$).* Let a polynomial-time quantum computation generate the input distribution $D_n$, but measure its output so the instance is still a classical string $x$. This changes which distributions the model allows, not what the solver receives. In particular, a quantum sampler that outputs a bit string is different from a source that hands the solver a quantum state.
++ *Solver ($class.AvgBPP -> class.AvgBQP$).* Give the heuristic scheme a quantum computer, while keeping the input $x$ and the output in ${0,1,bot}$ classical. On a fixed input, the error and abstention probabilities are now over quantum measurement outcomes. The outer probability in the usefulness condition is still over $x tilde D_n$.
++ *Reduction.* Let a quantum computation transform instances or make oracle calls. There are two distinct choices: a quantum reduction can still ask classical queries and receive classical answers, or it can query a reversible oracle coherently on a superposition of query strings. The latter needs a specified oracle interface and a new account of query domination: measuring the query register to obtain a classical query path can change the computation. A quantum target solver alone does not make a reduction quantum.
++ *Input.* Give the solver an actual $n$-qubit state $rho$, rather than a classical description of the state. The input model must then specify the ensemble of states and the required answer, as well as how many copies the solver receives or whether it can call a preparation circuit. These choices matter: unknown states cannot in general be copied, and nonorthogonal states cannot in general be distinguished perfectly.
++ *Task and output (decision versus search).* A decision problem still asks for a bit; a search problem may ask for a classical witness or require the solver to prepare a quantum state satisfying a verification test. A quantum solver can address either kind of search. Whether search reduces to decision is a separate question, especially when the output is a state rather than a string whose bits can be recovered one at a time.
+
+The next two sections take only the solver to be quantum: instances and answers remain classical, the completeness result uses a classical sampler, and its reduction makes classical randomized queries.
 
 == The Complexity Class $class.AvgBQP$
 
