@@ -1095,28 +1095,37 @@ In the original universal search problem, we are given some predicate $V subset.
 Unfortunately, even if $D$ is polynomial-time samplable, there is no guarantee that $D_x$ is polynomial-time samplable.
 Furthermore, for search, $V(x,y)$ is a property of a specific input $x$ and it's witness $y$. For distributional search, whether the $y$ sampled is valid or not is not a property of $x$ and $y$ alone, but of the entire distribution. This makes it difficult to verify whether a sampled $y$ is valid or not. So this naive generalisation of universal search is not very useful.
 
-== Universal distribution
+== Finding witnesses vs. dominating distributions
 
-Levin's universal search lets us find a witness for a particular input $x$ in asymptotically optimal time, even if we don't know the optimal algorithm (except for universal search itself!).
+There is another way to generalise search. Rather than ask for the *same law* as an unknown generator, ask for a single sampler that does not make any generator's outputs *too rare*. For example, one solver might always return the first satisfying assignment of a formula, and another the last. No sampler can have both of these laws when the assignments differ. It can, however, give each solver a share of its trials. This is enough if our goal is to *find* an assignment with a given property, rather than to reproduce a specified distribution.
 
-For showing that a certain problem is complete for a distributional class, we need to show that any problem in that class can be reduced to the complete problem. In particular, we will need to show that any distributional problem $(L,D)$, where $D$ is polynomial-time samplable, is dominated by some universal distibution. But the universal distribution does not _know_ which sampler to run, similar to how universal search does not know which solver to run.
+#definition[Clocked universal mixture][
+  Fix an input $x$ and a budget $B$. Draw $B$ fair bits and read a prefix-free program code from their prefix, if one is present. If the selected program is $G$, run $G(x)$ with fresh coins for at most $B$ interpreter steps. Return its output, or a distinguished failure symbol on timeout, missing code, or invalid output. An optional common filter may reject an output, in which case also return failure.
+]
 
-To solution is similar to universal search. Instead of giving every program a share of time, we give every generator a share of probability. The universal distribution is a mixture of all polynomial-time samplable distributions, weighted by the length of their generating programs.
-
-#lemma[Domination by a mixture][
-  Suppose a sampler selects generator $G$ with probability $w_G = 2^(-abs(G))>0$ and, conditional on that choice, samples from $D_G$. If $mu$ is its output distribution, then for every event $F$,
-  $ D_G (F) <= mu(F)/w_G = mu(F) 2^abs(G). $
+#lemma[Every event inherits its generator's share][
+  Fix a generator $G$ with $abs(G) <= B$ and an event $F$ not containing failure. Let $p$ be the probability that $G(x)$ finishes within the clock and produces an output in $F$. If the filter retains such outputs with conditional probability at least $c$, the universal trial returns an element of $F$ with probability at least
+  $ 2^(-abs(G)) p c. $
+  Without a filter take $c=1$. The bound holds for *every* event, although the universal sampler is not told which event will matter.
 ]
 
 #proof[
-  Selecting $G$ and then producing an output in $F$ contributes $w_G D_G (F)$ to $mu(F)$. Other generators can only increase that mass.
+  The prefix selects $G$ with probability $w_G=2^(-abs(G))$. Conditional on that choice, the fresh coins give exactly the clocked execution of $G(x)$. Multiplying the probabilities of selection, production, and retention gives $w_G p c$ from this branch alone. Outputs from other branches can only help.
 ]
 
-The reciprocal weight has two readings: search takes at most a factor of order $1/w_G$ longer than a particular program, while an event is at most $1/w_G$ times as likely under a particular generator as under the mixture.
-
-#remark[
-  The sampler in Appendix C is clocked and filtered, so the ideal mixture bound needs two adjustments. At scale $N$ it selects a triple $(G,n,k)$, not just $G$. For fixed $G$ and $n,k <= N$, the extra parameters cost $O(log N)$ bits, leaving the triple inverse-polynomial selection probability. Padding makes the clock long enough for the chosen generator. The filter then retains each query from a good source input with probability at least $1/2$. Thus filtering costs at most another factor of two on the queries for which domination is required; no such guarantee is needed for arbitrary outputs of $G$.
+#remark[The search interpretation][
+  Suppose $F$ is recognizable, $p>0$, and there is no filter. Repeat independent universal trials until an output belongs to $F$. A generator that we knew to use would need $1/p$ trials on average; the universal sampler needs at most $1/(w_G p)$. If one trial, including recognition, costs at most $T$, the corresponding universal expected-time bound is $T/(w_G p)$. Thus the description-length penalty has an operational meaning: *not knowing the generator costs a factor of at most $2^(abs(G))$ in the number of attempts*. When a deterministic solver always finds a witness within the clock, $p=1$, and we recover the same factor as in Levin search. The schedules are different: Levin's search guarantees success by a deadline without knowing the solver's time, whereas repeated sampling gives an expected bound at a chosen clock.
 ]
+
+== Why this gives domination in Appendix C
+
+In the completeness proof, we want one target distribution before we know which source problem will be reduced to it. The useful generator is the one that samples a source input and compiles it into an oracle query. The event of interest can be as small as $F={y}$ for a *particular* query $y$. The mixture lemma says that a generator's query probability is preserved up to its selection weight and the filter's retention probability. This is stronger than merely saying the query is in the target's support: it bounds how many independent trials one would need to see it.
+
+Concretely, let $E$ be the exceptional source inputs in Appendix C and let $Q_0,Q_1$ be the deterministic reduction's two queries. The selected triple $(G,n,k)$ samples $x$ from $D_n$ and chooses one of the two queries by a fair coin. Its probability of producing a query in $F$ *from outside* $E$ is therefore
+$ p_F = 1/2 sum_(b in {0,1}) Pr_(x tilde D_n)[x in.not E " and " Q_b(x) in F]. $
+Padding makes the clock sufficient. The generator branch has probability at least $1/2$, the triple has prefix weight $lambda$, and the filter retains each of these good-source queries with probability at least $1/2$. Keeping just this contribution gives $nu_(2N)(F) >= lambda p_F/4$. Taking $F={y}$ and using a union bound on the two queries gives precisely the domination factor $8/lambda$ of Appendix C. For fixed $G$, specifying $n,k <= N$ adds only $O(log N)$ bits, so this factor is polynomial rather than exponential in the query length.
+
+The common principle is that we can reserve a share for a useful program *before we know its identity*. Levin reserves a share of computation steps; the universal distribution reserves a share of independent trials.#footnote[Hutter's proof-guided search (@Hutter_2002, §§4–5) pays for description length differently. It enumerates candidate proofs in order of length, rather than giving each proof length an equal share of time. Discovering a length-$L$ proof of correctness and a time bound costs at most $O(2^L L^2)$ with Hutter's checker. This is an additive delay: once the proof is found and the certified bound evaluated, the program can receive the full execution share for a round if its bound is the smallest known. Prefix weights still govern the separate task of evaluating candidate time bounds, but proof length does not permanently throttle execution as program length does in Levin search.] Neither promise requires identifying the fastest solver or certifying that a generator has the desired law.
 
 = Appendix C. A complete circuit acceptance problem for $class.AvgBPP$
 
@@ -1161,6 +1170,8 @@ The clock and trial count make this a polynomial-time sampler. Two consequences 
 ]
 
 #let bib = ```bib
+ @article{Hutter_2002, author={Hutter, Marcus}, title={The Fastest and Shortest Algorithm for All Well-Defined Problems}, journal={International Journal of Foundations of Computer Science}, volume={13}, number={3}, pages={431–443}, year={2002}, url={https://arxiv.org/abs/cs/0206022} }
+
  @article{Levin_1973, author={Levin, Leonid A.}, title={Universal Sequential Search Problems}, journal={Problems of Information Transmission}, year={1973}, volume={9}, number={3}, pages={265–266}, url={https://www.mathnet.ru/eng/ppi914} }
 
  @book{Arora_Barak_2009, title={Computational Complexity}, author={Arora, Sanjeev and Barak, Boaz}, language={en}, year={2009}, isbn={9780521424264} }
