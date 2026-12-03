@@ -833,13 +833,7 @@ Part 2 of the sampling lemma establishes the domination condition, which is used
 ]
 
 #remark[
-  Generalizing the above construction to the quantum case and showing that there is a complete problem for $(class.AvgBQP, class.PSamp)$ is mostly a straightforward extension of the classical case.
-
-  The main difference is that it is no longer so simple to decide $C$ by a deterministic algorithm, since we must now calculate quantum probabilities instead of classical probabilities.
-
-  However, this is not so big of an obstacle since in the classical case, we are already simulating every possible sequence of coin tosses of $M^(<=m)$ to determine the most frequent output. This is akin to treating the classical probabilities as state vectors.
-
-  Feynman remarked that the key difference between classical and quantum probabilities is that quantum amplitudes can be negative. However, in the full state-vector representation, this does not change the computational complexity of the problem.
+  The quantum analogue in @sec:avgbqp-completeness starts from the circuit-acceptance construction in Appendix C. Exact state-vector simulation replaces enumeration at very small tolerances, but the main change is in the sampler: to keep it classical, we replace the circuit filter with a randomly chosen threshold.
 ]
 
 == Closing Remarks on Average Case Complexity
@@ -911,15 +905,11 @@ We quantize only the algorithm in @def:AvgBPP. The input $x$ is still a classica
 
 The definition does not require an efficient sampler for $D$. In $(class.AvgBQP, class.PSamp)$ we additionally require that $D$ be samplable in classical probabilistic polynomial time.
 
-== Generalization of completeness result of $class.AvgBPP$ to $class.AvgBQP$
+== A Complete Problem for $class.AvgBQP$ <sec:avgbqp-completeness>
 
-We first quantize the algorithm. Our goal is to show that there is a complete problem for $(class.AvgBQP, class.PSamp)$, i.e. the distributional class of problems where the algorithm is a quantum randomized errorless heuristic scheme and the sampler is a classical polynomial-time sampler.
+We construct a complete problem for $(class.AvgBQP, class.PSamp)$: quantum circuit acceptance above a supplied threshold, with an artificial but classically samplable distribution. As in Appendix C, the reduction makes two nonadaptive queries and is errorless with an exact oracle. Unlike the construction in Appendix C, the reduction uses classical randomness to choose its thresholds. This lets the sampler avoid executing quantum circuits.
 
-We can explicitly construct a complete problem for $(class.AvgBQP, class.PSamp)$.
-The problem relates to quantum circuit acceptance with a specific artificial distribution. This problem is complete relative to a classical randomized, two-query, errorless heuristic reduction with polynomial domination.
-
-Note that this is different from the $class.AvgBPP$ case, since what we want to show is that if the complete problem $(K, nu) in (class.AvgBQP, class.PSamp)$ is also in $(class.AvgBPP, class.PSamp)$, then every problem in $(class.AvgBQP, class.PSamp)$ is also in $(class.AvgBPP, class.PSamp)$.
-Since this is a reduction from a quantum randomized class to a classical randomized class, we also allow the reduction to be randomized, which somewhat simplifies the construction of the reduction.
+The reduction must also compose with a classical heuristic scheme for the target problem: if $(K, nu)$ is in $(class.AvgBPP, class.PSamp)$, we want every problem in $(class.AvgBQP, class.PSamp)$ to be in $(class.AvgBPP, class.PSamp)$.
 
 We have the following definition of classical, randomized, Turing reductions for distributional problems.
 
@@ -928,10 +918,10 @@ We have the following definition of classical, randomized, Turing reductions for
   - (Effectiveness) $R(x; delta; r)$ runs in time bounded by some polynomial in $abs(x)/delta$, irrespective of the coin tosses represented by $r$ or the answers of the oracle.
   - (Correctness) For every $x in "Supp"(D_n)$ and every tape $r$, the exact-oracle computation returns a value in ${L(x), bot}$.
   - (Query support) On each such computation, every query $y$ belongs to $"Supp"(nu_(abs(y)))$. This is required even on exceptional inputs: the target scheme guarantees bounded error only on its support.
-  - (Usefulness) $forall n, delta quad exists E_(n, delta) subset {0,1}^n$ such that $D_n (E_n) <= delta$ and $forall x in.not E_(n, delta)$ and $forall r$, we have $R^K (x; delta; r) = L(x)$.
+  - (Usefulness) $forall n, delta quad exists E_(n, delta) subset {0,1}^n$ such that $D_n (E_(n, delta)) <= delta$ and $forall x in.not E_(n, delta)$ and $forall r$, we have $R^K (x; delta; r) = L(x)$.
   - (Domination) Let $"Ask"_(R^K)(x; delta; r; y)$ be the indicator function for whether $R^K (x; delta; r)$ queries the oracle with input $y$. Then
     $ sum_(x in {0,1}^n \\ E_(n, delta)) D_n (x) EE_r ["Ask"_(R^K)(x; delta; r; y)] <= p(n/delta) nu_(m(n, delta))(y), $
-    where $p$ is some polynomial and $m$ is some polynomial describing the length of the oracle query $y$ as a function of the input length $n$ and the error parameter $delta$.
+    where $p$ is a polynomial and all queries for source parameters $n,delta$ have the same length $m(n,delta)$, bounded by a polynomial in $n/delta$.
 
   We write $(L, D) <=_R (K, nu)$ to denote that $(L, D)$ is randomized, errorless, average-case, Turing reducible to $(K, nu)$.
 ]
@@ -986,24 +976,55 @@ The proof is slightly more involved than the corresponding case for $class.AvgP$
 
 Consequently, once $(K, nu)$ is shown complete for $(class.AvgBQP, class.PSamp)$ under this reduction, a classical $class.AvgBPP$ scheme for $(K, nu)$ would put every member of $(class.AvgBQP, class.PSamp)$ in $(class.AvgBPP, class.PSamp)$. The reverse inclusion follows by simulating a classical randomized algorithm on a quantum computer.
 
-=== Decision problem
+=== The language and its distribution
 
 #definition[Quantum circuit acceptance above a binary threshold][
-  An instance is a pair $(C,t)$, where $t = t_1 dots t_N$ is a nonempty bit string and $C$ is a quantum circuit over the Hadamard, $T$, and CNOT gates with a designated output qubit. The circuit description length, gate count, and qubit count are each at most $N$.
+  At length $2N$ with $N >= 4$, split the instance into two $N$-bit fields. The first holds a self-delimiting description of a quantum circuit $C$, marked by an initial `1` and padded on the right with zeros. The circuit uses Hadamard, $T$, and CNOT gates, has at most $N$ gates and $N$ qubits, and has a designated output qubit. The second field holds a threshold $t=t_1 dots t_N$ with value $v(t)=sum_(i=1)^N t_i 2^(-i)$.
 
-  Interpret $t$ as a binary fraction with value $v(t) = sum_(i=1)^N t_i 2^(-i)$. Let $p_C$ be the probability of measuring $1$ on the output qubit after running $C$ with all qubits initialized to $0$. The pair belongs to $K$ exactly when
-  $ p_C > v(t). $
-  This is a total decision problem: no gap between $p_C$ and $v(t)$ is promised. Equality and malformed encodings are both rejected.
+  Let $p_C$ be the probability of measuring $1$ on the output qubit after running $C$ on the all-zero state. The language $K$ accepts exactly the valid pairs $(C,t)$ with $p_C > v(t)$. This is a total language: no gap is promised, and ties and malformed instances are rejected.
 ]
 
-Why should every problem in $class.AvgBQP$ reduce to $K$? Set domination aside for now. Given a source scheme $A$, an input $x$, and a tolerance $delta$, we would like to ask whether $A(x;delta)$ returns a particular bit often enough that we can trust it. For each $b in {0,1}$, construct a circuit $C_b$ that runs $A(x;delta)$ and accepts exactly when its output is $b$. By uniformity we can construct the circuit descriptions in classical polynomial time in $abs(x)/delta$; we do not need to run the circuits to make the queries.
+The classical sampler in Appendix C estimates a candidate circuit's acceptance probability and filters out circuits too close to a fixed threshold. We cannot use that filter and still claim a classical polynomial-time sampler for quantum circuits. Instead, we choose the threshold independently of the circuit, uniformly from the $N$-bit dyadics in $[5/16, 7/16)$. This interval lies strictly between the source scheme's wrong-bit bound $1/4$ and its good-input correct-bit bound $1/2$.
 
-Ask $K$ about both circuits at the fixed threshold $1/4$ (use the threshold string `01`, padded on the right with zeros to the required length). If exactly one circuit passes, return its bit; otherwise return $bot$.
+Define the target sampler $nu$ as follows:
 
-- On every supported input, the wrong bit has probability at most $1/4$. Since $K$ tests for a *strict* inequality, that bit never passes.
-- On any input where $A$ abstains with probability less than $1/4$, the correct bit has probability greater than $1 - 1/4 - 1/4 = 1/2$. It therefore passes. By usefulness of $A$, the inputs not covered by this guarantee have mass less than $delta$ under $D_n$.
++ At odd lengths or $N<4$, return the all-zero string. Otherwise, with probability $2^(-N)$ return a uniform $2N$-bit string. This branch ensures query support even on exceptional source inputs.
++ Draw $N$ fair bits and try to parse a prefix coding a triple $(G,n,k)$, using the program and integer codes from Appendix C. Run the classical randomized generator $G(n,k)$ with fresh coins for at most $N$ interpreter steps. On timeout, invalid code, or an output that is not a circuit fitting the first field, return the all-zero string.
++ Given a valid circuit, write it in the first field. Set the first four threshold bits to `0101` or `0110` with equal probability, and fill the remaining $N-4$ bits with independent fair bits.
 
-The second query matters: a no answer for $C_1$ need not be evidence for $0$; the scheme might simply abstain most of the time. Asking about $C_0$ lets the reduction return $0$ only when there is evidence for it. Thus the exact oracle gives a correct bit or an abstention, and a fixed threshold already suffices for this argument. The reason to randomize the threshold in the distributional reduction is to obtain domination, not correctness.
+All these steps take classical polynomial time. The last step samples uniformly from the $2^(N-3)$ grid points in the chosen interval. For any fixed circuit and $h>0$, an interval of radius $h$ about $p_C$ contains at most $2h dot 2^N+1$ grid points. This bound applies conditional on any circuit produced in the generator branch, without knowing its acceptance probability. Including the uniform branch and noting that the fallback is malformed, we get
+$
+  Pr_((C,t) tilde nu_(2N))[(C,t) "is valid and" abs(p_C-v(t)) <= h]
+    <= 16h + 9 dot 2^(-N).
+$<eq:quantum-threshold-mass>
+
+#theorem[Complete quantum circuit acceptance problem][
+  $(K,nu)$ is complete for $(class.AvgBQP, class.PSamp)$ under classical randomized, errorless distributional Turing reductions, even with just two nonadaptive queries.
+]
+
+#proof[Membership][
+  Reject malformed instances immediately. For tolerance $eta <= 32 dot 2^(-N)$, simulate the circuit exactly and compare $p_C$ with $v(t)$. To see why this is possible in time $2^N "poly"(N)$, let $zeta = exp(i pi/4)$. Each amplitude can be written in the basis $1,zeta,zeta^2,zeta^3$ with dyadic rational coefficients. A Hadamard introduces at most one factor of $2$ into the common denominator, since $1/sqrt(2)=(zeta-zeta^3)/2$; $T$ multiplies selected amplitudes by $zeta$, and CNOT permutes amplitudes. Thus the coefficients have polynomial bit length. Summing the squared magnitudes for the output-$1$ basis states gives $p_C in QQ(sqrt(2))$. Comparing this value with a dyadic threshold reduces to deciding the sign of $a+b sqrt(2)$ for rational $a,b$, exactly by comparing signs and, when the terms have opposite signs, squared magnitudes. In this branch $2^N <= 32/eta$, so the running time is polynomial in $N/eta$.
+
+  Otherwise, set $h=eta/128$. Estimate $p_C$ by the accepting fraction from $O(h^(-2))$ independent runs of $C$ on fresh all-zero states. By Hoeffding, the estimate differs from $p_C$ by at most $h$ with probability at least $15/16$. Return the bit given by the sign of the estimated difference from $v(t)$ only when its magnitude exceeds $h$; otherwise return $bot$. A wrong bit requires a failed estimate. When the true gap is greater than $2h$, abstention also requires a failed estimate. By @eq:quantum-threshold-mass, the mass of valid instances with gap at most $2h$ is bounded by
+  $ 32h + 9 dot 2^(-N) < eta/4 + 9 eta/32 < eta. $
+  This proves correctness, usefulness, and polynomial running time. The sampler is in $class.PSamp$ by construction.
+]
+
+#proof[Hardness][
+  Fix $(L,D)$ with a $class.AvgBQP$ scheme $A$ and a classical sampler $S$ for $D$. Given $x$ of length $n$ and tolerance $delta$, set $k=ceil(log_2(1/delta))$ and $epsilon=2^(-k)$, so $delta/2 < epsilon <= delta$. For each $b in {0,1}$, construct a circuit $C_b(x)$ that tests whether $A(x;epsilon)$ outputs $b$. By classical uniformity, this only requires writing down the circuit, not running it. Hardwire $x$ and $epsilon$ and compute the output-bit predicate reversibly. If needed, defer intermediate measurements using ancillas and reversible classical control, and compile to the fixed gate set with total acceptance-probability error at most $1/32$; standard gate synthesis achieves this in polynomial time by approximating each gate to inverse-polynomial accuracy.
+
+  *Padding.* Let $G$ be the fixed classical program that samples $x$ with $S(1^n)$, chooses a fair bit $b$, and writes the unpadded description of $C_b(x)$. Choose a common $N >= max(4,n,k)$, polynomially bounded in $n+2^k$, large enough for the generator's worst-case running time, both circuit fields, and the triple's prefix code. Both queries therefore have length $2N$, and the reduction runs in classical polynomial time in $n/delta$.
+
+  *Correctness and usefulness.* Independently for each query, choose a threshold from the sampler's grid. Ask both queries and return the unique bit whose query is accepted, or $bot$ if there is no unique such bit. On every supported input, the wrong-bit circuit has acceptance probability at most $1/4+1/32=9/32<5/16$, so it is rejected for every tape. Let $E$ contain the unsupported inputs and the inputs on which $A(x;epsilon)$ abstains with probability at least $1/4$. Then $D_n(E)<epsilon<=delta$. Outside $E$, the correct-bit circuit has acceptance probability greater than $1/2-1/32=15/32>7/16$, so it is accepted for every tape. The second query matters because a rejection of $C_1(x)$ alone need not be evidence for $0$: the source scheme might mostly abstain. The uniform branch of $nu$ gives both queries support even on exceptional inputs.
+
+  *Domination.* Write $Q_b(x)$ for the random query using $C_b(x)$ and let $lambda$ be the prefix weight of $(G,n,k)$. The generator branch has probability at least $1/2$, and conditional on selecting the triple the sampler chooses either bit with probability $1/2$. The threshold distribution in this branch is exactly the reduction's distribution for each query. Hence for every $2N$-bit string $y$,
+  $
+    nu_(2N)(y) >= lambda/4 sum_(x in.not E) D_n(x) sum_(b in {0,1}) Pr[Q_b(x)=y].
+  $
+  By the union bound the inner sum is at least the probability that the reduction asks $y$. For fixed $G$ the triple's code length is $O_G(1)+O(log(N+2))$, so the domination factor $4/lambda$ is polynomial in $n/delta$.
+]
+
+The padding, universal mixture, and two-query argument are the same as in Appendix C. The new ingredient is the random threshold: it bounds the mass of small gaps without a quantum filter, and drawing thresholds from the same grid gives domination. The closure proof above now gives the desired collapse if $(K,nu)$ has a classical $class.AvgBPP$ scheme. The same closure proof works with an $class.AvgBQP$ target scheme, since independent quantum runs give independent classical outputs and the rest of the simulation uses classical control.
 
 = Examples of Quantum Average Case Complexity
 
