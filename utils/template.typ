@@ -1,5 +1,6 @@
 #import "@preview/theorion:0.6.0": *
 #import "@preview/hydra:0.6.3": hydra
+#import "@preview/lovelace:0.3.1": pseudocode-list
 #import cosmos.clouds: *
 
 // Custom Theorion environments
@@ -10,11 +11,18 @@
   inherited-levels: 2,
   inherited-from: heading,
   render: (prefix: none, title: "", full-title: auto, body) => [#box(
-    stroke: 1pt,
-    inset: 1em,
-  )[#strong[#full-title.]#sym.space#emph(
-      body,
-    )]],
+      stroke: 1pt,
+      inset: 1em,
+      width: 100%,
+      radius: 0.5em,
+    )[
+      #strong[#full-title]
+      #v(-1em)
+      #line(length: 100%, stroke: 0.5pt)
+      #v(-1.5em)
+      #pseudocode-list(body)
+    ]
+  ],
 )
 
 #let template(doc) = [

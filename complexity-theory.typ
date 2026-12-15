@@ -1085,10 +1085,10 @@ Fix a universal interpreter and a prefix-free program encoding. Give program $p$
 We can therefore treat each weight as a share of one time budget.
 
 #algorithm[Levin's universal search][
-  On input $x$, run phases $i=0,1,2,dots$ until a witness is found. In phase $i$:
-  + Set the budget $B=2^i$. List the programs $p$ with $abs(p) <= i$.
-  + For each such $p$, run $p(x)$ with $floor(B w_p)$ steps. If it returns a candidate $y$, use the remainder of *that same allocation* to check $V(x,y)$.
-  + If the check accepts, return $y$ and stop. Otherwise, including when the allocation expires, continue the schedule.
+  - On input $x$, run phases $i=0,1,2,dots$ until a witness is found. In phase $i$:
+    - Set the budget $B=2^i$. List the programs $p$ with $abs(p) <= i$.
+    - For each such $p$, run $p(x)$ with $floor(B w_p)$ steps. If it returns a candidate $y$, use the remainder of *that same allocation* to check $V(x,y)$.
+    - If the check accepts, return $y$ and stop. Otherwise, including when the allocation expires, continue the schedule.
 ]
 
 We measure simulation and verification in the fixed interpreter.
