@@ -5,7 +5,7 @@
 #show: template
 
 #set document(
-  title: "Notes on Universal Search and Sampling",
+  title: "From Universal Search to Universal Sampling",
   author: "Luke Chu",
 )
 
@@ -21,7 +21,7 @@ _Luke Chu #h(3em) Last updated: #datetime.today().display()_
 
 #set heading(numbering: "1.1.1")
 
-= Kolmogorov Complexity
+= Preliminaries: Kolmogorov Complexity
 
 == Intuition
 
@@ -93,19 +93,24 @@ $
   Kt(y | x) & = min_A { abs(A) + log_2 T_A (x) : "where" A "on input" x "outputs" y "in" T_A (x) "steps" }.
 $
 
-= Levin's Universal Search
-
-Suppose we know that there is some sub-exponential time algorithm for solving SAT but we don't know what it is.
-#footnote[Since October 2026, OpenAI has shown that fixed-width $k$-SAT is in fact solvable in sub-exponential time and that the Exponential Time Hypothesis is false. We do in fact have a constructive algorithm (although galactic) for solving $k$-SAT in sub-exponential time.]
-Is it still possible to take advantage of this fact to solve SAT in sub-exponential time?
-
-The answer, surprisingly, is yes. This is the idea behind Levin's Universal Search algorithm, which guarantees that for any _search problem_, there exists a universal algorithm that can solve it in asymptotically optimal time, without knowing the specific algorithm that solves the problem @Levin1973.
+= Search Problems
 
 #definition[
   A *search problem* is a pair $(x, V)$ where $x in X$ is an input string and $V: X times Y -> {0, 1}$ is a relation that verifies whether a candidate solution $y in Y$ is valid for the input $x$. The goal is to find a string $y in Y$ such that $V(x, y) = 1$.
+
+  If for a given $x$, we know that there exists a $y$ such that $V(x, y) = 1$, then we say that the search problem is *total*.
 ]
 
-Oftentimes, we are interested in the specific case where the relation $V$ is a function, i.e. for every $x$, there is exactly one $y$ such that $V(x, y) = 1$. In this case, we can think of the search problem as a function $f: X -> Y$ where $f(x) = y$ if and only if $V(x, y) = 1$.
+For any total search problem, it is trivial to solve it by just iterating through all possible strings $y in Y subset.eq {0,1}^*$ and checking whether $V(x, y) = 1$. However, for pretty much all interesting search problems, this is not optimal.
+
+Of course, given some arbitrary relation $V$, finding out whether it is total or not is undecidable. As a result, we will often restrict our attention to total search problems, often by restricting the domain $X$.
+One particular special case is where the relation $V$ is a function, i.e. for every $x$, there is exactly one $y$ such that $V(x, y) = 1$. In this case, we can think of the search problem as a function $f: X -> Y$ where $f(x) = y$ if and only if $V(x, y) = 1$.
+
+== Levin's Universal Search
+
+Take the problem, for example, of finding an integer factorisation of a composite number $n$. Suppose for the sake of argument that we know of some sub-exponential time algorithm for integer factorisation, but don't have a constructive proof. Is it still possible to take advantage of this fact to solve integer factorisation in sub-exponential time?
+
+The answer, surprisingly, is yes. This is the idea behind Levin's Universal Search algorithm, which guarantees that for any search problem, there exists a universal algorithm that can solve it in asymptotically optimal time, without knowing the specific algorithm that solves the problem @Levin1973.
 
 The idea of universal search is to iterate through all possible programs in order of increasing description length, and run each program in parallel for a fraction of the total time budget. If a program produces a candidate solution, we then verify it using the predicate $V$. If the candidate solution is valid, we return it as the output.
 
@@ -222,11 +227,30 @@ In fact, the third term is just the *self-information* (or surprisal), which rep
 
 = Sampling Problems
 
-= Universal Sampling
+So far, we have only considered search problems, where we are given some $(x, V)$ with $V: X times Y -> {0, 1}$ and asked to find a $y in Y$ such that $V(x, y) = 1$. This suggests a natural generalisation to distributional problems.
+
+Instead of a predicate $V: X times Y -> {0,1}$, what if we are given some joint probability distribution $P_(X,Y)$ over $X times Y$ and asked to sample from the conditional distribution $P_x = P_(Y|X=x)$ for some input $x in X$? Is there a way to sample from $P_x$ efficiently without knowing the specific algorithm that samples from $P_x$?
+
+== Inverse Transform Sampling
+
+== Universal Sampling
+
+#algorithm[Universal Sampling][
+  - *input*: a string $x in X$ and a computable probability mass function $P_x: Y -> [0,1]$.
+  - *output*: a sample $y in Y$ drawn from the distribution $P_x$.
+]
+
+== Properties of Universal Sampling
 
 = Entropy
 
-= Connection to AvgBPP and AvgBQP
+== Aside: Renyi Entropy
+
+= Applications in Average-Case Complexity
+
+== The classes $class.AvgBPP$ and $class.AvgBQP$
+
+== A complete problem for $class.AvgBQP$
 
 #let bib = ```bib
  @article{Levin1973, title={Universal Sequential Search Problems}, author={Levin, L A}, language={en}, year=1973 }
