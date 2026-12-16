@@ -82,19 +82,30 @@ In addition, the prefix-free code satisfies Kraft's inequality, which allows us 
 Fixing a specific prefix-free encoding of Turing machines, and denoting the description length of a specific Turing machine $A$ as $abs(A)$, we can define the conditional Kolmogorov complexity of a string $x$ as:
 $ K(y | x) = min_(A:A(x)=y) abs(A). $
 
-== Time-Bounded Kolmogorov Complexity
+== Levin's $Kt$ complexity
 
 One of the issues with Kolmogorov complexity is that it is uncomputable. In fact, we can show that Kolmogorov complexity is equivalent to the halting problem, which is known to be undecidable.#footnote[TODO: Reference needed.]
 
-One way to address this issue is to consider _time-bounded Kolmogorov complexity_. We define $Kt$ complexity as:
-$ Kt(y | x) = min_(A:A(x)=y) { abs(A) + log_2 T_A (x) }. $
+One way to address this issue is to consider _time-penalised Kolmogorov complexity_, henceforth denoted as $Kt$ complexity. We define $Kt$ complexity as:
+$
+      Kt(x) & = min_A { abs(A) + log_2 T_A : "where" A "outputs" x "in" T_A "steps" }, \
+  Kt(y | x) & = min_A { abs(A) + log_2 T_A (x) : "where" A "on input" x "outputs" y "in" T_A (x) "steps" }.
+$
 
 = Levin's Universal Search
 
 Suppose we know that there is some sub-exponential time algorithm for solving SAT but we don't know what it is.#footnote[Since October 2026, OpenAI has shown that SAT is in fact solvable in sub-exponential time and that the Exponential Time Hypothesis is false. We do in fact have a constructive algorithm (although galactic) for solving SAT in sub-exponential time.]
 Is it still possible to take advantage of this fact to solve SAT in sub-exponential time?
 
-The answer, surprisingly, is yes. This is the idea behind Levin's Universal Search algorithm, which guarantees that for any search problem, there exists a universal algorithm that can solve it in asymptotically optimal time, without knowing the specific algorithm that solves the problem.
+The answer, surprisingly, is yes. This is the idea behind Levin's Universal Search algorithm, which guarantees that for any _search problem_, there exists a universal algorithm that can solve it in asymptotically optimal time, without knowing the specific algorithm that solves the problem @Levin1973.
+
+#definition[
+  A *search problem* is a pair $(x, V)$ where $x in X$ is an input string and $V: X times Y -> {0, 1}$ is a relation that verifies whether a candidate solution $y in Y$ is valid for the input $x$. The goal is to find a string $y in Y$ such that $V(x, y) = 1$.
+]
+
+Oftentimes, we are interested in the specific case where the relation $V$ is a function, i.e. for every $x$, there is exactly one $y$ such that $V(x, y) = 1$. In this case, we can think of the search problem as a function $f: X -> Y$ where $f(x) = y$ if and only if $V(x, y) = 1$.
+
+The idea of universal search is to iterate through all possible programs in order of increasing description length, and run each program in parallel for a fraction of the total time budget. If a program produces a candidate solution, we then verify it using the predicate $V$. If the candidate solution is valid, we return it as the output.
 
 #let comment(body) = {
   h(1fr)
@@ -112,9 +123,100 @@ The answer, surprisingly, is yes. This is the idea behind Levin's Universal Sear
       + *if* $A(x)$ halts with output $y$ within time budget *then*
         + run $V(x,y)$ with _the remaining time budget_
         + *if* $V(x,y)$ halts and $V(x,y)=1$ *then* return $y$
+]<alg:universal-search>
+
+== Properties of Universal Search
+
+#theorem[
+  If there exists a program $A$ that solves the search problem $(x, V)$ and $T_A (x)$ is the time it takes for $A$ to solve the problem _and verify it_, then @alg:universal-search will also solve the problem in time $O(2^abs(A) T_A (x))$.
+]<thm:universal-search-runtime>
+
+#proof[
+  Since universal search iterates through all programs in order of increasing description length, it will eventually reach the program $A$ that solves the problem. For the time allocation for running $A$ and verifying its output to be sufficient, we need $B omega_A = 2^(i - abs(A)) >= T_A (x)$, or equivalently, $B >= (T_A (x))/omega_A$.
+
+  Running all programs of length at most $i$ takes time $O(B)$: listing programs fits in this bound and each individual time allocation sums to at most $B$ (using prefix-free encoding and Kraft's inequality). Thus, the total time taken by universal search is $O(B) = O((T_A (x))/omega_A) = O(2^abs(A) T_A (x))$ as required.
 ]
 
-= Randomized Universal Search
+Since this theorem holds for all programs $A$, we can reformulate the bound as
+
+#corollary[The runtime of @alg:universal-search (denoted $T_U (x)$) is bounded by the following expression:
+  $ T_U (x) <= O(min_(A: V(x, A(x)) = 1) 2^abs(A) T_A (x)) $
+]<cor:universal-search-runtime>
+
+Recall the definition of $Kt$ complexity
+$ Kt(x | y) = min_(A: A(x) = y) { abs(A) + log_2 T_A (x) }. $
+Exponentiating both sides gives
+$ 2^Kt(x | y) = min_(A: A(x) = y) 2^abs(A) T_A (x). $
+This is precisely the bound obtained for universal search in @cor:universal-search-runtime. In fact, we can rewrite the runtime bound as:
+#footnote[
+  Technically, we should write $Kt_V$ since we are including the time taken to verify the output in the definition of $T_A$.
+]
+$ T_U (x) <= O(min_(y: V(x,y)=1) 2^Kt(x | y)). $
+
+This reformulation suggests an information-theoretic interpretation: universal search iterates through all possible candidate solutions $y$ in order of increasing $Kt$ complexity, until a solution is found.
+
+== Randomized Universal Search
+
+Universal search can be easily extended to randomized search algorithms. We consider the following definition of a randomized search algorithm.
+#definition[
+  A *randomized search algorithm* is a probabilistic Turing machine $A$ that takes an input string $x$ and outputs a candidate solution $y$ such that $V(x, y) = 1$ with probability $s_A (x)$ where $0 < s_A (x) <=1$ and is known as the *success probability* of $A$ on input $x$.
+
+  We denote the expected runtime of $A$ on input $x$ is written as $EE[T_A (x)]$.
+]
+
+#lemma[
+  A randomized search algorithm $A$ for the search problem $(x, V)$ and success probability $s_A (x)$ can be used to find a solution in expected time $EE[T_A (x)]/(s_A (x))$.
+]
+
+#proof[
+  We simply repeat running $A$ on input $x$ until it succeeds in finding a valid solution. Each iteration has a probability $s_A (x)$ of success, and so the expected number of iterations until success is $1/s_A (x)$. Since each iteration is independent and takes expected time $EE[T_A (x)]$, we get our result.
+]
+
+#algorithm[Randomized Universal Search][
+  - *input*: A string $x in X$ and a predicate $V: X times Y -> {0,1}$.\
+  - *output*: A string $y in Y$ such that $V(x,y)=1$.
+  + *for* i = 1 to infinity *do*
+    + $B <- 2^i$
+    + *for* each program $A$ where $abs(A) <= i$ *do*
+      + $omega_A <- 2^(-abs(A))$
+      + time budget $<- B omega_A$
+      + *while* remaining time budget > 0 *do*
+        + run $A$ on input $x$ with fresh randomness within the remaining time budget
+
+        + *if* $A(x)$ halts with output $y$ within the time budget *then*
+          + run $V(x,y)$ within the remaining time budget
+          + *if* $V(x,y)$ halts and $V(x,y)=1$ *then* return $y$
+]<alg:randomized-universal-search>
+
+#theorem[
+  If there exists a randomized search algorithm $A$ that solves the search problem $(x, V)$ with success probability $s_A (x)$ and expected runtime $EE[T_A (x)]$, including the time taken to verify the result, then @alg:randomized-universal-search can also solve the problem in expected time $O(2^abs(A) EE[T_A (x)]/(s_A (x)))$.
+]
+
+#proof[
+  This is essentially the same as the proof for @thm:universal-search-runtime, except that we replace the runtime $T_A (x)$ with the expected runtime $EE[T_A (x)]/(s_A (x))$, and take expectations on both sides.
+]
+
+Similarly to @thm:universal-search-runtime, we can reformulate the bound as the following.
+#corollary[
+  The expected runtime of @alg:randomized-universal-search (denoted $EE[T_U' (x)]$) is bounded by the following expression:
+  $ EE[T_U' (x)] <= O(min_(A: V(x, A(x)) = 1) 2^abs(A) EE[T_A (x)]/(s_A (x))) $
+]
+
+Finally, we can also rewrite the bound in terms of Kolmogorov complexity.
+If we take the logarithm on both sides, we get
+$ log_2 EE[T_U' (x)] <= O(min_(A: V(x, A(x)) = 1) { abs(A) + log_2 EE[T_A (x)] - log_2 s_A (x) }). $
+
+Therefore, this suggests a randomized generalisation of $Kt$ complexity, which we call _randomized time-penalised Kolmogorov complexity_ and denote as $Kt_r$.
+
+#definition[
+  The *randomized time-penalised Kolmogorov complexity* of a string $y$ given a string $x$ is defined as
+  $ Kt_r (y | x) := inf_A { abs(A) + log_2 EE[T_A (x)] + log_2 1/(s_A (x)) }. $
+  The unconditional version is defined as $ Kt_r (x) := Kt_r (x | epsilon) $ where $epsilon$ is the empty string.
+]
+
+Each term in this definition has a natural interpretation. $abs(A)$ is the cost of describing the generating algorithm, $log_2 EE[T_A (x)]$ is the computational cost of running the algorithm, and $log_2 1/(s_A (x))$ is the cost of repeating the algorithm until it succeeds.
+
+In fact, the third term is just the *self-information* (or surprisal), which represents how much new information is gained by observing a particular outcome.
 
 = Sampling Problems
 
@@ -125,7 +227,7 @@ The answer, surprisingly, is yes. This is the idea behind Levin's Universal Sear
 = Connection to AvgBPP and AvgBQP
 
 #let bib = ```bib
- @article{Levin, title={Universal Sequential Search Problems}, author={Levin, L A}, language={en} }
+ @article{Levin1973, title={Universal Sequential Search Problems}, author={Levin, L A}, language={en}, year=1973 }
 ```
 
 #bibliography(bytes(bib.text), full: true, style: "ieee")
