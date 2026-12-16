@@ -64,7 +64,7 @@ In general, the Kolmogorov complexity of a string depends on the choice of descr
 #theorem[Invariance theorem][
   There exists a description machine $U$ such that for any description machine $M$, there exists a constant $c_M$ that depends on $M$ but not on $x$ such that:
   $C_U (x) <= C_M (x) + c_M$
-]
+]<thm:invariance-theorem>
 #proof[
   This is because we can pass both description of $M$ followed by a program $p$ for $M$ to the universal description machine $U$, which can then simulate $M(A)$. The constant overhead $c_M$ is simply the length of the description of $M$.
 ]
@@ -78,21 +78,33 @@ We can therefore fix a specific universal description machine $U$ and define the
 It is often useful to impose additional constraints on domain of the description machine.
 
 #definition[
-  A description machine $M$ is said to be *prefix-free* if for any two strings $A_1$ and $A_2$ in its domain, $A_1$ is not a prefix of $A_2$. In other words, no valid program is a prefix of another valid program.
+  A description machine $M$ is said to be *prefix-free* if for any two distinct strings $A_1$ and $A_2$ in its domain, $A_1$ is not a prefix of $A_2$. In other words, no valid program is a prefix of another valid program.
   #footnote[
     In practice, an easy way to make an encoding prefix-free is to use a self-delimiting encoding, such as using a unary encoding of the length of the codeword followed by the codeword itself. Yet another way is to add a special termination symbol to the alphabet, which is not used in any codeword. This allows us to encode the length of the codeword in a prefix-free manner, since no codeword can contain the termination symbol.
   ]
 ]
 
-If a universal description machine is prefix-free, we can define the prefix-free Kolmogorov complexity of a string $x$.
+We can also adapt the invariance theorem to prefix-free description machines, which allows us to define a universal prefix-free description machine $U$.
+
+#theorem[Invariance theorem for prefix-free machines][
+  There exists a prefix-free description machine $U$ such that for any prefix-free description machine $M$, there exists a constant $c_M$ that depends on $M$ but not on $x$ such that:
+  $C_U (x) <= C_M (x) + c_M$
+]
+
+#proof[Essentially the same as the proof for @thm:invariance-theorem.]
+
+This allows us to define the prefix-free Kolmogorov complexity of a string $x$.
 
 #definition[
-  The *prefix-free Kolmogorov complexity* of a string $x$ is $K(x) := C_U (x)$ where $U$ is a prefix-free universal description machine.
+  The *prefix-free Kolmogorov complexity* of a string $x$ is $K(x) := C_U (x)$ where $U$ is a universal prefix-free description machine.
 ]
 
 
 The plain complexity is more intuitive, but the prefix-free complexity has some nice properties that make it more useful in practice.
-For instance, plain Kolmogorov complexity fails to be subadditive, i.e. $C(x y) lt.not C(x) + C(y).$ Intuitively, this is because there is no general way of splitting the output string $x y$ into its constituent parts $x$ and $y$ without additional information. In contrast, this is possible with prefix-free complexity, since the prefix-free property allows us to uniquely decode the codewords.
+For instance, plain Kolmogorov complexity fails to be subadditive, i.e. $C(x y) lt.eq.not C(x) + C(y)$. On the other hand, prefix-free complexity satisfies
+$ K(x y) <= K(x) + K(y) + O(1). $
+
+Intuitively, this is because there is no general way of splitting the output string $x y$ into its constituent parts $x$ and $y$ without additional information. In contrast, this is possible with prefix-free complexity, since the prefix-free property allows us to uniquely decode the codewords.
 
 In addition, the prefix-free code satisfies Kraft's inequality, which allows us to interpret the prefix-free complexity as a semi-measure over the space of binary strings.
 
@@ -150,6 +162,8 @@ The answer, surprisingly, is yes. This is the idea behind Levin's Universal Sear
 
 The idea of universal search is to iterate through all possible programs in order of increasing description length, and run each program in parallel for a fraction of the total time budget. If a program produces a candidate solution, we then verify it using the predicate $V$. If the candidate solution is valid, we return it as the output.
 
+Finally, we use a prefix-free encoding for programs, which let's us use Kraft's inequality to ensure that the total time allocated to all programs is bounded by the total time budget.
+
 #let comment(body) = {
   h(1fr)
   text(sym.triangle.stroked.r + sym.space + body)
@@ -177,7 +191,7 @@ The idea of universal search is to iterate through all possible programs in orde
 #proof[
   Since universal search iterates through all programs in order of increasing description length, it will eventually reach the program $A$ that solves the problem. For the time allocation for running $A$ and verifying its output to be sufficient, we need $B omega_A = 2^(i - abs(A)) >= T_A (x)$, or equivalently, $B >= (T_A (x))/omega_A$.
 
-  Running all programs of length at most $i$ takes time $O(B)$: listing programs fits in this bound and each individual time allocation sums to at most $B$ (using prefix-free encoding and Kraft's inequality). Thus, the total time taken by universal search is $O(B) = O((T_A (x))/omega_A) = O(2^abs(A) T_A (x))$ as required.
+  Running all programs of length at most $i$ takes time $O(B)$: listing programs fits in this bound, each individual time allocation sums to at most $B$ (using prefix-free encoding and Kraft's inequality), and the time bound grows exponentially. Thus, the total time taken by universal search is $O(B) = O((T_A (x))/omega_A) = O(2^abs(A) T_A (x))$ as required.
 ]
 
 Since this theorem holds for all programs $A$, we can reformulate the bound as
@@ -187,16 +201,14 @@ Since this theorem holds for all programs $A$, we can reformulate the bound as
 ]<cor:universal-search-runtime>
 
 Recall the definition of $Kt$ complexity
-$ Kt(x | y) = min_(A: U(A, x) = y) { abs(A) + log_2 T_A (x) }. $
+$ Kt(y | x) = min_(A: U(A, x) = y) { abs(A) + log_2 T_A (x) }. $
 Exponentiating both sides gives
-$ 2^Kt(x | y) = min_(A: U(A, x) = y) 2^abs(A) T_A (x). $
+$ 2^Kt(y|x) = min_(A: U(A, x) = y) 2^abs(A) T_A (x). $
 This is precisely the bound obtained for universal search in @cor:universal-search-runtime. In fact, we can rewrite the runtime bound as:
-#footnote[
-  Technically, we should write $Kt_V$ since we are including the time taken to verify the output in the definition of $T_A$.
-]
-$ T_U (x) <= O(min_(y: V(x,y)=1) 2^Kt(x | y)). $
+$ T_U (x) <= O(min_(y: V(x,y)=1) 2^Kt(y|x)). $
+Note that we are including the time taken to verify the result in $T_A (x)$ and so we must also include the time taken to verify the result in $Kt(y|x)$ as well.
 
-This reformulation suggests an information-theoretic interpretation: universal search iterates through all possible candidate solutions $y$ in order of increasing $Kt$ complexity, until a solution is found.
+This reformulation suggests an information-theoretic interpretation: universal search discovers candidate solutions on a timescale exponential in their verification-aware $Kt$ complexity.
 
 == Randomized Universal Search
 
@@ -212,8 +224,12 @@ Universal search can be easily extended to randomized search algorithms. We cons
 ]
 
 #proof[
-  We simply repeat running $A$ on input $x$ until it succeeds in finding a valid solution. Each iteration has a probability $s_A (x)$ of success, and so the expected number of iterations until success is $1/s_A (x)$. Since each iteration is independent and takes expected time $EE[T_A (x)]$, we get our result.
+  Let $R$ be the expected total runtime until success. Then we have
+  $ R = EE[T_A] + (1-s_A) R, $
+  from which the result follows immediately.
 ]
+
+Note that once again, we are including the verification time in $T_A$.
 
 #algorithm[Randomized Universal Search][
   - *input*: A string $x in X$ and a predicate $V: X times Y -> {0,1}$.\
@@ -237,6 +253,8 @@ Universal search can be easily extended to randomized search algorithms. We cons
 
 #proof[
   This is essentially the same as the proof for @thm:universal-search-runtime, except that we replace the runtime $T_A (x)$ with the expected runtime $EE[T_A (x)]/(s_A (x))$, and take expectations on both sides.
+
+  (TODO: actually write the full proof out)
 ]
 
 Similarly to @thm:universal-search-runtime, we can reformulate the bound as the following.
@@ -252,14 +270,21 @@ $ log_2 EE[T_U' (x)] <= O(min_(A: V(x, A(x)) = 1) { abs(A) + log_2 EE[T_A (x)] -
 Therefore, this suggests a randomized generalisation of $Kt$ complexity, which we call _randomized $Kt$ complexity_ and denote as $Kt_r$.
 
 #definition[
+  Let $p_A (y | x) := Pr[A(x) = y]$.
+
   The conditional *randomized $Kt$ complexity* of a string $y$ given a string $x$ is defined as
-  $ Kt_r (y | x) := min_(A: s_A(x) > 0) { abs(A) + log_2 EE[T_A (x)] + log_2 1/(s_A (x)) }. $
+  $ Kt_r (y | x) := min_(A: p_A(y|x) > 0) { abs(A) + log_2 EE[T_A (x)] + log_2 1/(p_A (y|x)) }. $
   The unconditional version is defined as $ Kt_r (x) := Kt_r (x | epsilon) $ where $epsilon$ is the empty string.
 ]
 
-Each term in this definition has a natural interpretation. $abs(A)$ is the cost of describing the generating algorithm, $log_2 EE[T_A (x)]$ is the computational cost of running the algorithm, and $log_2 1/(s_A (x))$ is the cost of repeating the algorithm until it succeeds.
+Each term in this definition has a natural interpretation. $abs(A)$ is the cost of describing the generating algorithm, $log_2 EE[T_A (x)]$ is the computational cost of running the algorithm, and $log_2 1/(p_A (y|x))$ is the cost of repeating the algorithm until it succeeds.
 
 In fact, the third term is just the *self-information* (or surprisal), which represents how much new information is gained by observing a particular outcome.
+
+Note that for search problems with multiple valid solutions, the success probability $s_A (x)$ is given by
+$ s_A (x) = sum_(y: V(x,y) = 1) p_A (y|x). $
+
+
 
 = Sampling Problems
 
