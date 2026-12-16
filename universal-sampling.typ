@@ -52,21 +52,49 @@ def string2():
 
 == Definitions
 
+To formally define Kolmogorov complexity, we first need to specify a computational model in which programs are represented as finite binary strings. We consider a *description machine* $M$, which takes a binary string $A$ as input and, if it halts, outputs a binary string $x$.
+
 #definition[
-  The *plain Kolmogorov complexity* of a string $x$ is defined as the minimal description length of any program that outputs $x$, and denoted as $C(x)$.
-
-  The *prefix-free Kolmogorov complexity* of a string $x$ is defined as the minimal description length of any program encoded in a prefix-free code that outputs $x$, and denoted as $K(x)$.
+  The Kolmogorov complexity of a string $x$ with respect to a description machine $M$ is defined as
+  $ C_M (x) := min_(A: M(A) = x) abs(A). $
 ]
 
-A prefix-free code is a set of codewords such that no codeword is a prefix of any other codeword. This property ensures that the code can be uniquely decoded, which is important for defining the prefix-free complexity. For example, ${a, b a, b b a}$ satisfies the prefix-free property, whereas ${a, a b, b b a}$ does not (since $a$ is a prefix of $a b$).
-#footnote[
-  In practice, an easy way to make an encoding prefix-free is to use a self-delimiting encoding, such as using a unary encoding of the length of the codeword followed by the codeword itself. Yet another way is to add a special termination symbol to the alphabet, which is not used in any codeword. This allows us to encode the length of the codeword in a prefix-free manner, since no codeword can contain the termination symbol.
+In general, the Kolmogorov complexity of a string depends on the choice of description machine. However, there exists a universal description machine $U$ (such as a universal Turing machine) that can simulate any other description machine with a constant overhead in description length.
+
+#theorem[Invariance theorem][
+  There exists a description machine $U$ such that for any description machine $M$, there exists a constant $c_M$ that depends on $M$ but not on $x$ such that:
+  $C_U (x) <= C_M (x) + c_M$
 ]
+#proof[
+  This is because we can pass both description of $M$ followed by a program $p$ for $M$ to the universal description machine $U$, which can then simulate $M(A)$. The constant overhead $c_M$ is simply the length of the description of $M$.
+]
+
+We can therefore fix a specific universal description machine $U$ and define the plain Kolmogorov complexity of a string $x$.
+
+#definition[
+  The *plain Kolmogorov complexity* of a string $x$ is $C(x) := C_U (x)$.
+]
+
+It is often useful to impose additional constraints on domain of the description machine.
+
+#definition[
+  A description machine $M$ is said to be *prefix-free* if for any two strings $A_1$ and $A_2$ in its domain, $A_1$ is not a prefix of $A_2$. In other words, no valid program is a prefix of another valid program.
+  #footnote[
+    In practice, an easy way to make an encoding prefix-free is to use a self-delimiting encoding, such as using a unary encoding of the length of the codeword followed by the codeword itself. Yet another way is to add a special termination symbol to the alphabet, which is not used in any codeword. This allows us to encode the length of the codeword in a prefix-free manner, since no codeword can contain the termination symbol.
+  ]
+]
+
+If a universal description machine is prefix-free, we can define the prefix-free Kolmogorov complexity of a string $x$.
+
+#definition[
+  The *prefix-free Kolmogorov complexity* of a string $x$ is $K(x) := C_U (x)$ where $U$ is a prefix-free universal description machine.
+]
+
 
 The plain complexity is more intuitive, but the prefix-free complexity has some nice properties that make it more useful in practice.
 For instance, plain Kolmogorov complexity fails to be subadditive, i.e. $C(x y) lt.not C(x) + C(y).$ Intuitively, this is because there is no general way of splitting the output string $x y$ into its constituent parts $x$ and $y$ without additional information. In contrast, this is possible with prefix-free complexity, since the prefix-free property allows us to uniquely decode the codewords.
 
-In addition, the prefix-free code satisfies Kraft's inequality, which allows us to interpret the prefix-free complexity as a probability distribution over strings.
+In addition, the prefix-free code satisfies Kraft's inequality, which allows us to interpret the prefix-free complexity as a semi-measure over the space of binary strings.
 
 #theorem[Kraft's inequality][
   Let $C$ be a prefix-free code and let ${l_i}_(i=1)^n$ denote the length of the codewords. Then we have
@@ -74,24 +102,32 @@ In addition, the prefix-free code satisfies Kraft's inequality, which allows us 
 ]
 
 #proof[
-  For each codeword $p$, consider the event that an infinite sequence of independent fair coin flips begins with $p$. Its probability is $2^(-abs(p))$. Since the code is prefix-free, these events are pairwise disjoint. Consequently,
-  $ sum_(p in C) 2^(-abs(p)) = Pr(union.big_(p in C) E_p) <= 1. $
+  For each codeword $A$, consider the event that an infinite sequence of independent fair coin flips begins with $A$. Its probability is $2^(-abs(A))$. Since the code is prefix-free, these events are pairwise disjoint. Consequently,
+  $ sum_(A in C) 2^(-abs(A)) = Pr(union.big_(A in C) E_A) <= 1. $
 ]
 
 == Conditional Kolmogorov Complexity
 
-Fixing a specific prefix-free encoding of Turing machines, and denoting the description length of a specific Turing machine $A$ as $abs(A)$, we can define the Kolmogorov complexity of a string $x$ conditional on $y$ as:
-$ K(y | x) = min_(A:A(x)=y) abs(A). $
+We would also like to consider the case where we have some additional information about the string we are trying to describe. This leads to the notion of conditional Kolmogorov complexity.
+
+We start by extending the description machine to take two inputs, $U(A, x)$ where $A$ is a program and $x$ is some additional information passed to the program. We can then define the conditional Kolmogorov complexity of a string $y$ given some string $x$.
+
+#definition[
+  The *conditional Kolmogorov complexity* of a string $y$ conditional on a string $x$ is defined as
+  $ K(y | x) := min_(A: U(A, x) = y) abs(A). $
+]
 
 == Levin's $Kt$ complexity
 
 One of the issues with Kolmogorov complexity is that it is uncomputable. In fact, we can show that Kolmogorov complexity is equivalent to the halting problem, which is known to be undecidable.#footnote[TODO: Reference needed.]
 
-One way to address this issue is to consider _time-penalised Kolmogorov complexity_, henceforth denoted as $Kt$ complexity. We define $Kt$ complexity as:
-$
-      Kt(x) & = min_A { abs(A) + log_2 T_A : "where" A "outputs" x "in" T_A "steps" }, \
-  Kt(y | x) & = min_A { abs(A) + log_2 T_A (x) : "where" A "on input" x "outputs" y "in" T_A (x) "steps" }.
-$
+One way to address this issue is to consider _Levin's time-bounded Kolmogorov complexity_, also known as $Kt$ complexity.
+
+#definition[
+  The $Kt$ complexity of a string $y$ conditional on a string $x$ is defined as
+  $ Kt(y | x) & = min_(A: U(A, x) = y) {abs(A) + log_2 T_A (x)}, $
+  where $T_A (x)$ is the number of steps taken by $U$ to compute $U(A, x)$. The unconditional version is defined as $Kt(x) := Kt(x | epsilon)$ where $epsilon$ is the empty string.
+]
 
 = Search Problems
 
@@ -151,9 +187,9 @@ Since this theorem holds for all programs $A$, we can reformulate the bound as
 ]<cor:universal-search-runtime>
 
 Recall the definition of $Kt$ complexity
-$ Kt(x | y) = min_(A: A(x) = y) { abs(A) + log_2 T_A (x) }. $
+$ Kt(x | y) = min_(A: U(A, x) = y) { abs(A) + log_2 T_A (x) }. $
 Exponentiating both sides gives
-$ 2^Kt(x | y) = min_(A: A(x) = y) 2^abs(A) T_A (x). $
+$ 2^Kt(x | y) = min_(A: U(A, x) = y) 2^abs(A) T_A (x). $
 This is precisely the bound obtained for universal search in @cor:universal-search-runtime. In fact, we can rewrite the runtime bound as:
 #footnote[
   Technically, we should write $Kt_V$ since we are including the time taken to verify the output in the definition of $T_A$.
@@ -213,11 +249,11 @@ Finally, we can also rewrite the bound in terms of Kolmogorov complexity.
 If we take the logarithm on both sides, we get
 $ log_2 EE[T_U' (x)] <= O(min_(A: V(x, A(x)) = 1) { abs(A) + log_2 EE[T_A (x)] - log_2 s_A (x) }). $
 
-Therefore, this suggests a randomized generalisation of $Kt$ complexity, which we call _randomized time-penalised Kolmogorov complexity_ and denote as $Kt_r$.
+Therefore, this suggests a randomized generalisation of $Kt$ complexity, which we call _randomized $Kt$ complexity_ and denote as $Kt_r$.
 
 #definition[
-  The *randomized time-penalised Kolmogorov complexity* of a string $y$ given a string $x$ is defined as
-  $ Kt_r (y | x) := inf_A { abs(A) + log_2 EE[T_A (x)] + log_2 1/(s_A (x)) }. $
+  The conditional *randomized $Kt$ complexity* of a string $y$ given a string $x$ is defined as
+  $ Kt_r (y | x) := min_(A: s_A(x) > 0) { abs(A) + log_2 EE[T_A (x)] + log_2 1/(s_A (x)) }. $
   The unconditional version is defined as $ Kt_r (x) := Kt_r (x | epsilon) $ where $epsilon$ is the empty string.
 ]
 
