@@ -26,7 +26,7 @@ _Luke Chu #h(3em) Last updated: #datetime.today().display()_
 == Intuition
 
 One way of thinking about the complexity of a string is to consider how "compressible" it is. For example, a binary string that consists of only 1s is easily compressible, while a string that appears random is not. This is characterised by the Shannon entropy of the string, which measures the average amount of information contained in each bit of the string. Shannon entropy also gives a lower bound on the length of any lossless compression of the string in the asymptotic limit.
-This, however, applies only to strings where each bit is draw i.i.d. from a fixed distribution. In the real world, bit strings often have additional structure that can be exploited. This calls for a method of characterising complexity that goes beyond Shannon entropy.
+This, however, applies only to strings where each bit is drawn i.i.d. from a fixed distribution. In the real world, bit strings often have additional structure that can be exploited. This calls for a method of characterising complexity that goes beyond Shannon entropy.
 
 As an illustration, consider the following two binary strings:
 ```text
@@ -59,7 +59,7 @@ def string2():
 
 A prefix-free code is a set of codewords such that no codeword is a prefix of any other codeword. This property ensures that the code can be uniquely decoded, which is important for defining the prefix-free complexity. For example, ${a, b a, b b a}$ satisfies the prefix-free property, whereas ${a, a b, b b a}$ does not (since $a$ is a prefix of $a b$).
 #footnote[
-  In practice, an easy way to make an encoding prefix-free is to use a self-delimiting encoding, such as using an unary encoding of the length of the codeword followed by the codeword itself. Yet another way is to add a special termination symbol to the alphabet, which is not used in any codeword. This allows us to encode the length of the codeword in a prefix-free manner, since no codeword can contain the termination symbol.
+  In practice, an easy way to make an encoding prefix-free is to use a self-delimiting encoding, such as using a unary encoding of the length of the codeword followed by the codeword itself. Yet another way is to add a special termination symbol to the alphabet, which is not used in any codeword. This allows us to encode the length of the codeword in a prefix-free manner, since no codeword can contain the termination symbol.
 ]
 
 The plain complexity is more intuitive, but the prefix-free complexity has some nice properties that make it more useful in practice.
@@ -73,13 +73,13 @@ In addition, the prefix-free code satisfies Kraft's inequality, which allows us 
 ]
 
 #proof[
-  cf. #link("https://en.wikipedia.org/wiki/Kraft-McMillan_inequality")
-  #footnote[TODO: Fix either with the proof or with a proper reference.]
+  For each codeword $p$, consider the event that an infinite sequence of independent fair coin flips begins with $p$. Its probability is $2^(-abs(p))$. Since the code is prefix-free, these events are pairwise disjoint. Consequently,
+  $ sum_(p in C) 2^(-abs(p)) = Pr(union.big_(p in C) E_p) <= 1. $
 ]
 
 == Conditional Kolmogorov Complexity
 
-Fixing a specific prefix-free encoding of Turing machines, and denoting the description length of a specific Turing machine $A$ as $abs(A)$, we can define the conditional Kolmogorov complexity of a string $x$ as:
+Fixing a specific prefix-free encoding of Turing machines, and denoting the description length of a specific Turing machine $A$ as $abs(A)$, we can define the Kolmogorov complexity of a string $x$ conditional on $y$ as:
 $ K(y | x) = min_(A:A(x)=y) abs(A). $
 
 == Levin's $Kt$ complexity
@@ -94,7 +94,8 @@ $
 
 = Levin's Universal Search
 
-Suppose we know that there is some sub-exponential time algorithm for solving SAT but we don't know what it is.#footnote[Since October 2026, OpenAI has shown that SAT is in fact solvable in sub-exponential time and that the Exponential Time Hypothesis is false. We do in fact have a constructive algorithm (although galactic) for solving SAT in sub-exponential time.]
+Suppose we know that there is some sub-exponential time algorithm for solving SAT but we don't know what it is.
+#footnote[Since October 2026, OpenAI has shown that fixed-width $k$-SAT is in fact solvable in sub-exponential time and that the Exponential Time Hypothesis is false. We do in fact have a constructive algorithm (although galactic) for solving $k$-SAT in sub-exponential time.]
 Is it still possible to take advantage of this fact to solve SAT in sub-exponential time?
 
 The answer, surprisingly, is yes. This is the idea behind Levin's Universal Search algorithm, which guarantees that for any _search problem_, there exists a universal algorithm that can solve it in asymptotically optimal time, without knowing the specific algorithm that solves the problem @Levin1973.
