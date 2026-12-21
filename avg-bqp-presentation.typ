@@ -60,8 +60,8 @@ If $exists$ an errorless heuristic scheme for $(L, D)$, then $(L, D) in class.Av
 #definition[
   $A(x; delta)$ is a *randomized errorless heuristic scheme* if
   - (Effectiveness) $A(x; delta)$ runs in time $poly(n/delta)$
-  - (Correctness) $Pr_(x ~ D_n)[A(x; delta) in.not { L(x), bot }] <= 1/4$
-  - (Usefulness) $Pr_(x tilde D_n)[Pr_A (A(x; delta) = bot) >= 1/4)] < delta$
+  - (Correctness) $Pr_A[A(x; delta) in.not { L(x), bot }] <= 1/4$ for each $x$ in the support of $D_n$.
+  - (Usefulness) $Pr_(x tilde D_n)[Pr_A (A(x; delta) = bot) >= 1/4] < delta$
 ]
 
 If $exists$ a randomized errorless heuristic scheme for $(L, D)$, then $(L, D) in class.AvgBPP$. $class.AvgBQP$ defined analogously with quantum algorithms.
@@ -159,9 +159,62 @@ If $(C, h) in class.AvgP$, then $class.AvgP = class.AvgBPP$.
 
 *Solution*: restrict to $class.PSamp$ distributions, so actually we are looking at $class.AvgP_class.PSamp$ and $class.AvgBPP_class.PSamp$.
 
-== Levin's Universal Search
+== Quantum Circuit Acceptance Above a Threshold
 
-== Distributional Dominance
+*Goal*: one complete problem $(K, nu)$ for $class.AvgBQP_class.PSamp$.
+
+Given a quantum circuit $C$ and a binary threshold $t$, let $p_C$ be the probability that $C$ outputs $1$.
+#align(center, [$K(C,t) = 1 quad <==> quad p_C > t.$])
+
+*No gap promise.* Even a tie is a valid input, and the answer is no.
+
+How can a *classical* sampler make near ties rare without running $C$?
+
+== Randomize the Threshold
+
+Fix any $C$. Draw $t$ uniformly from the binary grid in $[5/16, 7/16)$.
+
+#align(center, cetz.canvas(length: 1cm, {
+  import cetz.draw: content, line, rect
+
+  rect((0, 0), (18, 0.6), fill: rgb("#d6efe8"), stroke: none)
+  rect((10, 0), (12, 0.6), fill: rgb("#fce7ca"), stroke: none)
+  for (x, label) in ((0, $5/16$), (11, $p_C$), (18, $7/16$)) {
+    line((x, -0.1), (x, 0.7))
+    content((x, -0.18), label, anchor: "north")
+  }
+  content((11, 0.78), [near ties], anchor: "south")
+}))
+
+Halving the width of the band roughly halves the chance of a near tie.
+
+*Quantum solver*: estimate $p_C$ by running $C$ repeatedly. Abstain only if the confidence interval contains $t$. More runs shrink that interval.
+
+== Why Two Queries?
+
+Given an $class.AvgBQP$ scheme $A$ and input $x$, write down two circuits:
+#align(center, [$C_b(x) "accepts exactly when" A(x; delta) = b, quad b in {0,1}.$])
+
+Ask $K$ about each circuit with a fresh random threshold. Return the unique accepted bit, or $bot$ if neither passes.
+
+- *Every supported input*: the wrong bit has probability $<= 1/4 < t$.
+- *Good inputs*: the correct bit has probability $> 1/2 > t$.
+
+A “no” for $C_1$ alone doesn't imply $0$: $A$ might mostly abstain.
+
+== How One Sampler Covers Every Reduction
+
+*Sampler $nu$*: run a random classical program with a time limit to generate $C$, then draw $t$ as before.
+
+One program reproduces the reduction's circuit distribution:
+#align(center, [$x tilde D_n quad -> quad b tilde {0,1} quad -> quad C_b(x).$])
+
+With padding, this program gets inverse-polynomial weight. Since $t$ is drawn the same way, $nu$ *dominates* the queries.
+
+*If $(K,nu)$ has an $class.AvgBPP$ solver*, then
+#align(center, [$class.AvgBQP_class.PSamp = class.AvgBPP_class.PSamp.$])
+
+==
 
 #let bib = ```bib
  @article{Hutter_2002, author={Hutter, Marcus}, title={The Fastest and Shortest Algorithm for All Well-Defined Problems}, journal={International Journal of Foundations of Computer Science}, volume={13}, number={3}, pages={431–443}, year={2002}, url={https://arxiv.org/abs/cs/0206022} }
