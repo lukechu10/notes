@@ -37,6 +37,13 @@
   ],
 )
 
+---
+=== Motivations
+
+- (Practical) Many algorithms work well in practice, but have poor worst-case performance.\
+- (Theoretical) Worst-case complexity is often too pessimistic, and average-case complexity can provide a more nuanced understanding of the hardness of problems.
+- (Cryptography) Security of cryptographic schemes often relies on the average-case hardness of certain problems.
+
 == $class.AvgP$
 
 #definition[
@@ -48,7 +55,7 @@
 
 If $exists$ an errorless heuristic scheme for $(L, D)$, then $(L, D) in class.AvgP$.
 
-== $class.AvgBPP$
+== $class.AvgBPP$/$class.AvgBQP$
 
 #definition[
   $A(x; delta)$ is a *randomized errorless heuristic scheme* if
@@ -61,7 +68,7 @@ If $exists$ a randomized errorless heuristic scheme for $(L, D)$, then $(L, D) i
 
 ---
 
-== $class.AvgBPP$: Good and Bad Inputs
+== $class.AvgBPP$/$class.AvgBQP$: Good and Bad Inputs
 
 #align(center, [Probability mass under $D_n$, for any $delta in (0, 1)$])
 
@@ -81,9 +88,15 @@ If $exists$ a randomized errorless heuristic scheme for $(L, D)$, then $(L, D) i
 
 (Errorless because we can never amplify the wrong answer.)
 
-= Question: is $class.AvgBPP$ more powerful than $class.AvgP$?
+==
 
-== Complete Problems for worst-case $class.BPP$?
+In worst-case complexity, we still don't know if
+$ class.BQP eq.quest class.BPP eq.quest class.P. $
+
+In average-case complexity, the analogous question is
+$ class.AvgBQP eq.quest class.AvgBPP eq.quest class.AvgP. $
+
+== Complete Problems for worst-case $class.BPP$/$class.BQP$?
 
 === Semantic vs Syntactic Complexity Classes
 
@@ -91,19 +104,37 @@ $class.P$, $class.NP$, etc... are *syntactic* complexity classes: defined by a m
 
 $class.BPP$, $class.BQP$, etc... are *semantic* complexity class: defined by a machine model, resource bound, and _correctness condition_.
 
-Obstruction: not possible to iterate over all machines in a semantic class. But for distributional classes, there is a workaround...
+#align(center, cetz.canvas(length: 1cm, {
+  import cetz.draw: content, line
+
+  line((0, 0), (15, 0))
+  line((0, -0.09), (0, 0.09))
+  line((15, -0.09), (15, 0.09))
+  for (x, label) in ((5, $1/2 - epsilon$), (7.5, $1/2$), (10, $1/2 + epsilon$)) {
+    line((x, -0.09), (x, 0.09))
+    content((x, 0.16), label, anchor: "south")
+  }
+  content((7.5, -0.16), $underbrace(#h(5cm), "acceptance gap" = 2 epsilon)$, anchor: "north")
+}))
+
+#align(center, [The gap can be arbitrarily small, but $epsilon > 0$ is fixed independently of input size.])
+
+---
+
+*Obstruction*: not possible to iterate over all machines in a semantic class.\
+But for distributional classes, there is a workaround...
 
 #pause
 
-Idea: make machines with small acceptance gap very rare.
+*Idea*: make machines with small acceptance gap very rare.
 
-== Completeness for Distributional Classes
+== Reductions for Distributional Classes
 
 #[
   #set text(size: 0.7em)
   *Language*: (deterministic) Turing-reduction from $L$ to $L'$
 
-  *Distribution*: Dominance condition (structurally):
+  *Distribution*: Dominance condition (schematically):
   $ forall y "s.t." x "depends on" y, quad D_n (x) <= poly(n/delta) D'_m (y). $
 
   Write $(L,D)<=_T (L', D')$.
