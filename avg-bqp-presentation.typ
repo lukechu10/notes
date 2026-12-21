@@ -1,12 +1,14 @@
 #import "utils/template.typ": *
 #import "utils/complexity-classes.typ" as class
 #import "@preview/touying:0.8.1": *
+#import "@preview/cetz:0.5.3"
 
 #show: template
 #set heading(numbering: none)
 
 #import themes.simple: *
 #show: simple-theme.with(aspect-ratio: "16-9")
+#set text(size: 0.9em)
 
 #let poly = $"poly"$
 
@@ -23,7 +25,8 @@
     $L subset.eq {0,1}^*$],
   [
     Distributional problems\
-    $(L, D)$ where $D = {D_n}$
+    $(L, D)$ where $D = {D_n}$\
+    Oftentimes, restrict to $class.PSamp$
   ],
 
   [
@@ -48,26 +51,102 @@ If $exists$ an errorless heuristic scheme for $(L, D)$, then $(L, D) in class.Av
 == $class.AvgBPP$
 
 #definition[
-  $A(x; delta)$ is a *bounded-error heuristic scheme* if
+  $A(x; delta)$ is a *randomized errorless heuristic scheme* if
   - (Effectiveness) $A(x; delta)$ runs in time $poly(n/delta)$
-  - (Correctness) $Pr_(x ~ D_n)[A(x; delta) != L(x)] <= 1/4$
-  - (Usefulness) $Pr_(x tilde D_n)[Pr_A (A(x; delta) = bot) >= 1/4)] <= delta$
+  - (Correctness) $Pr_(x ~ D_n)[A(x; delta) in.not { L(x), bot }] <= 1/4$
+  - (Usefulness) $Pr_(x tilde D_n)[Pr_A (A(x; delta) = bot) >= 1/4)] < delta$
 ]
 
-If $exists$ a bounded-error heuristic scheme for $(L, D)$, then $(L, D) in class.AvgBPP$.
+If $exists$ a randomized errorless heuristic scheme for $(L, D)$, then $(L, D) in class.AvgBPP$. $class.AvgBQP$ defined analogously with quantum algorithms.
 
 ---
 
+== $class.AvgBPP$: Good and Bad Inputs
 
+#align(center, [Probability mass under $D_n$, for any $delta in (0, 1)$])
+
+#align(center, cetz.canvas(length: 1cm, {
+  import cetz.draw: content, line, rect
+
+  rect((0, 0), (13.3, 2.6), fill: rgb("#d6efe8"), stroke: none)
+  rect((13.3, 0), (19, 2.6), fill: rgb("#fce7ca"), stroke: none)
+  rect((0, 0), (19, 2.6), stroke: 0.6pt + gray)
+  line((13.3, 0), (13.3, 2.6), stroke: 0.6pt + gray)
+  content((6.65, 1.3), align(center, text(0.72em)[*Good inputs* \ (mass $>= 1 - delta$)]))
+  content((16.15, 1.3), align(center, text(0.72em)[*Bad inputs* \ (mass $<= delta$)]))
+}))
+
+*Good region*: Most frequent output is $L(x)$ with probability $>= 1/2$, so we can amplify.\
+*Bad region*: Most frequent output may be $bot$, so cannot always amplify.
+
+(Errorless because we can never amplify the wrong answer.)
 
 = Question: is $class.AvgBPP$ more powerful than $class.AvgP$?
 
-== Complete Problems for $class.BPP$?
+== Complete Problems for worst-case $class.BPP$?
 
 === Semantic vs Syntactic Complexity Classes
 
+$class.P$, $class.NP$, etc... are *syntactic* complexity classes: defined by a machine model and resource bound.
+
+$class.BPP$, $class.BQP$, etc... are *semantic* complexity class: defined by a machine model, resource bound, and _correctness condition_.
+
+Obstruction: not possible to iterate over all machines in a semantic class. But for distributional classes, there is a workaround...
+
+#pause
+
+Idea: make machines with small acceptance gap very rare.
+
 == Completeness for Distributional Classes
+
+#[
+  #set text(size: 0.7em)
+  *Language*: (deterministic) Turing-reduction from $L$ to $L'$
+
+  *Distribution*: Dominance condition (structurally):
+  $ forall y "s.t." x "depends on" y, quad D_n (x) <= poly(n/delta) D'_m (y). $
+
+  Write $(L,D)<=_T (L', D')$.
+
+  Since we are working with heuristic schemes, we can allow a small fraction of inputs to fail and still have a valid reduction.
+
+  *Key property of reduction*:\
+  If $(L', D') in class.AvgP$ and $(L, D) <=_T (L', D')$, then $(L, D) in class.AvgP$.
+]
+
+---
+
+If complete problem $(C, h) in class.AvgBPP$ exists, then it characterizes the hardest problems in $class.AvgBPP$.
+
+If $(C, h) in class.AvgP$, then $class.AvgP = class.AvgBPP$.
+
+#pause
+
+*Problem*: right now distribution is completely unrestricted, cannot guarantee dominance condition to $h$ in reduction, size $h$ is fixed.
+
+#pause
+
+*Solution*: restrict to $class.PSamp$ distributions, so actually we are looking at $class.AvgP_class.PSamp$ and $class.AvgBPP_class.PSamp$.
 
 == Levin's Universal Search
 
 == Distributional Dominance
+
+#let bib = ```bib
+ @article{Hutter_2002, author={Hutter, Marcus}, title={The Fastest and Shortest Algorithm for All Well-Defined Problems}, journal={International Journal of Foundations of Computer Science}, volume={13}, number={3}, pages={431–443}, year={2002}, url={https://arxiv.org/abs/cs/0206022} }
+
+ @article{Levin_1973, author={Levin, Leonid A.}, title={Universal Sequential Search Problems}, journal={Problems of Information Transmission}, year={1973}, volume={9}, number={3}, pages={265–266}, url={https://www.mathnet.ru/eng/ppi914} }
+
+ @book{Arora_Barak_2009, title={Computational Complexity}, author={Arora, Sanjeev and Barak, Boaz}, language={en}, year={2009}, isbn={9780521424264} }
+
+ @article{Bogdanov_Trevisan_2021, title={Average-Case Complexity}, url={http://arxiv.org/abs/cs/0606037}, DOI={10.48550/arXiv.cs/0606037}, note={arXiv:cs/0606037}, number={arXiv:cs/0606037}, publisher={arXiv}, author={Bogdanov, Andrej and Trevisan, Luca}, year={2021}, month=aug, language={en} }
+
+ @article{Itsykson_2010, title={Structural complexity of AvgBPP}, volume={162}, ISSN={0168-0072}, DOI={10.1016/j.apal.2010.09.006}, number={3}, journal={Annals of Pure and Applied Logic}, author={Itsykson, Dmitry}, year={2010}, month=dec, pages={213–223} }
+
+ @article{Feynman_1982, title={Simulating physics with computers}, volume={21}, ISSN={1572-9575}, DOI={10.1007/BF02650179}, number={6}, journal={International Journal of Theoretical Physics}, author={Feynman, Richard P.}, year={1982}, month=jun, pages={467–488}, language={en} }
+
+ @book{Roughgarden_2021, address={Cambridge}, title={Beyond the Worst-Case Analysis of Algorithms}, ISBN={978-1-108-49431-1}, url={https://www.cambridge.org/core/books/beyond-the-worstcase-analysis-of-algorithms/8A8128BBF7FC2857471E9CA52E69AC21}, DOI={10.1017/9781108637435}, publisher={Cambridge University Press}, year={2021} }
+```
+
+#set text(size: 0.72em)
+#bibliography(bytes(bib.text), full: true, style: "ieee")
