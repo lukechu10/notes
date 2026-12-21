@@ -51,7 +51,7 @@
 #definition[
   $A(x; delta)$ is an *errorless heuristic scheme* if
   - (Effectiveness) $A(x; delta)$ runs in time $poly(n/delta)$
-  - (Usefulness) $Pr_(x ~ D_n)[A(x; delta) != L(x)] <= delta$
+  - (Usefulness) $Pr_(x ~ D_n)[A(x; delta) != L(x)] < delta$
   i.e. we can make bad inputs arbitrarily rare by increasing the running time.
 ]
 
@@ -183,6 +183,13 @@ If $exists$ $(K, nu)$ complete for $class.AvgBQP$, then it characterizes the har
 
 There exists a complete problem $(K, nu)$ for $class.AvgBQP_class.PSamp$.
 
+== Steps
+
++ Pick a language $K$ (quantum circuit acceptance above a threshold)
++ Pick a distribution $nu$
++ (Hardness) Show that every $(L, D) in class.AvgBQP_class.PSamp$ reduces to $(K, nu)$
++ (Membership) Show that $(K, nu)$ is in $class.AvgBQP$
+
 == Quantum Circuit Acceptance Above a Threshold
 
 *Goal*: one complete problem $(K, nu)$ for $class.AvgBQP_class.PSamp$.
@@ -190,11 +197,21 @@ There exists a complete problem $(K, nu)$ for $class.AvgBQP_class.PSamp$.
 Given a quantum circuit $C$ and a threshold $t$, let $p_C$ be the probability that $C$ outputs $1$.
 #align(center, [$K(C,t) = 1 quad <==> quad p_C > t.$])
 
-*No gap promise.* Even a tie is a valid input, and the answer is no.
+*No gap promise.* Every circuit is valid. But get to choose $nu in class.PSamp$.
 
-We get to choose $nu$. Can we make near ties rare without running $C$, while still covering every reduction's queries?
+In worst-case complexity, we use a promise to exclude difficult instances. In average-case complexity, we use a distribution to make difficult instances rare.
 
-== Constructing the Distribution $nu$
+== The Distribution $nu$
+
+=== Requirements
+
+- *Samplability*: a classical polynomial-time algorithm must sample from $nu$.
+- *Membership*: $(K, nu) in class.AvgBQP_class.PSamp$, near ties ($p_C approx t$) must be rare enough for the quantum solver to meet its abstention bound.
+- *Query support*: every possible query must have positive probability under $nu$, even on bad inputs.
+- *Domination*: outside the exceptional inputs, each query must be at most polynomially more likely under the reduction than under $nu$.
+
+---
+=== Construction
 
 *Classical sampler for $nu_(2N)$*: reserve $N$ bits each for $C$ and $t$.
 
@@ -223,7 +240,7 @@ Only $t$ is restricted to this interval. Wherever $p_C$ lies, the thresholds wit
 
 *Quantum solver*: estimate $p_C$ by running $C$ repeatedly. Abstain only if the confidence interval contains $t$. More runs shrink that interval.
 
-== Why Two Queries?
+== Hardness
 
 Given an $class.AvgBQP$ scheme $A$ and input $x$, write down two circuits:
 #align(center, [$C_b (x) "accepts exactly when" A(x; delta) = b, quad b in {0,1}.$])
@@ -251,19 +268,35 @@ Ask $K$ about each circuit with a fresh threshold. Return the unique bit that pa
 
 A “no” for $C_1$ alone doesn't imply $0$: $A$ might mostly abstain.
 
-== Domination Condition: Universal Distribution
+== Hardness: Domination Condition
 
-Why sample a *program* rather than a uniformly random circuit?
-
-For each reduction, some fixed program $G$ samples its circuits:
-#align(center, [$x tilde D_n quad -> quad b tilde {0,1} quad -> quad C_b (x).$])
-
-With padding, this program gets inverse-polynomial weight. Since $t$ is drawn the same way, $nu$ *dominates* the queries.
-
-*If $(K,nu)$ has an $class.AvgBPP$ solver*, then
-#align(center, [$class.AvgBQP_class.PSamp = class.AvgBPP_class.PSamp.$])
+Mixture of all samplable distributions such that for any distribution $D$, it has probability mass in the universal distribution $tilde 2^(-abs(G))$.
 
 = Connection to Universal Search/Sampling?
+
+== Levin's Universal Search
+
+#[
+  #import "@preview/lovelace:0.3.1": pseudocode-list
+  #set text(size: 0.8em)
+  #let comment(body) = {
+    h(1fr)
+    text(sym.triangle.stroked.r + sym.space + body)
+  }
+
+  #pseudocode-list[
+    - *input*: A string $x in X$ and a predicate $V: X times Y -> {0,1}$.\
+    - *output*: A string $y in Y$ such that $V(x,y)=1$.
+    + *for* i = 1 to infinity *do*
+      + $B <- 2^i$ #comment[Total runtime budget for this round]
+      + *for* each program $A$ where $abs(A) <= i$ *do*
+        + $omega_A <- 2^(-abs(A))$ #comment[Fraction of budget allocated to program $A$]
+        + run $A$ for at most $B omega_A$ steps on input $x$
+        + *if* $A(x)$ halts with output $y$ within time budget *then*
+          + run $V(x,y)$ with _the remaining time budget_
+          + *if* $V(x,y)$ halts and $V(x,y)=1$ *then* return $y$
+  ]
+]
 
 ==
 
