@@ -10,6 +10,8 @@
 #show: simple-theme.with(aspect-ratio: "16-9")
 #set text(size: 0.9em)
 
+#set cite(style: "chicago-notes")
+
 #let poly = $"poly"$
 
 = A Complete Problem for $class.AvgBQP$
@@ -128,10 +130,10 @@ But for distributional classes, there is a workaround...
 
 *Idea*: make machines with small acceptance gap very rare.
 
-== Reductions for Distributional Classes
+== $class.AvgP$ Distributional Reductions
 
 #[
-  #set text(size: 0.7em)
+  #set text(size: 0.9em)
   *Language*: (deterministic) Turing-reduction from $L$ to $L'$
 
   *Distribution*: Dominance condition (schematically):
@@ -147,7 +149,7 @@ But for distributional classes, there is a workaround...
 
 ---
 
-If complete problem $(C, h) in class.AvgBPP$ exists, then it characterizes the hardest problems in $class.AvgBPP$.
+If $exists$ $(C, h)$ complete for $class.AvgBPP$, then it characterizes the hardest problems in $class.AvgBPP$ relative to $class.AvgP$.
 
 If $(C, h) in class.AvgP$, then $class.AvgP = class.AvgBPP$.
 
@@ -159,20 +161,51 @@ If $(C, h) in class.AvgP$, then $class.AvgP = class.AvgBPP$.
 
 *Solution*: restrict to $class.PSamp$ distributions, so actually we are looking at $class.AvgP_class.PSamp$ and $class.AvgBPP_class.PSamp$.
 
+---
+
+=== Literature
+
+There exists a complete problem $(C, h)$ for $class.AvgBPP_class.PSamp$.
+
+Construction: bounded halting problem with a distribution that makes near ties rare. @Itsykson_2010
+
+Alternative construction: classical probabilistic circuit acceptance above a threshold.
+
+== $class.AvgBPP$ Distributional Reductions
+
+For $class.AvgBQP$-completeness, we want to show conditional collapse to $class.AvgBPP$ (instead of $class.AvgP$ in the case of $class.AvgBPP$-completeness).
+
+Modify reduction definition to allow reduction to have randomness, since that is still closed under $class.AvgBPP$.
+
+If $exists$ $(K, nu)$ complete for $class.AvgBQP$, then it characterizes the hardest problems in $class.AvgBQP$ relative to $class.AvgBPP$.
+
+=== Result
+
+There exists a complete problem $(K, nu)$ for $class.AvgBQP_class.PSamp$.
+
 == Quantum Circuit Acceptance Above a Threshold
 
 *Goal*: one complete problem $(K, nu)$ for $class.AvgBQP_class.PSamp$.
 
-Given a quantum circuit $C$ and a binary threshold $t$, let $p_C$ be the probability that $C$ outputs $1$.
+Given a quantum circuit $C$ and a threshold $t$, let $p_C$ be the probability that $C$ outputs $1$.
 #align(center, [$K(C,t) = 1 quad <==> quad p_C > t.$])
 
 *No gap promise.* Even a tie is a valid input, and the answer is no.
 
-How can a *classical* sampler make near ties rare without running $C$?
+We get to choose $nu$. Can we make near ties rare without running $C$, while still covering every reduction's queries?
 
-== Randomize the Threshold
+== Constructing the Distribution $nu$
 
-Fix any $C$. Draw $t$ uniformly from the binary grid in $[5/16, 7/16)$.
+*Classical sampler for $nu_(2N)$*: reserve $N$ bits each for $C$ and $t$.
+
++ *Circuit*: choose a random program $G$ and its parameters. If $G$ fails to write a valid circuit that fits in $N$ bits within $N$ steps, output all zeros.
++ *Threshold*: independently draw $t$ uniformly from $[5/16, 7/16)$. Output $(C,t)$.
+
+*Full support*: with probability $2^(-N)$, skip both steps and output a uniform $2N$-bit string instead.
+
+== Why Near Ties Are Rare
+
+Fix any circuit $C$ from the generator. How often does $t$ land near $p_C$?
 
 #align(center, cetz.canvas(length: 1cm, {
   import cetz.draw: content, line, rect
@@ -186,33 +219,51 @@ Fix any $C$. Draw $t$ uniformly from the binary grid in $[5/16, 7/16)$.
   content((11, 0.78), [near ties], anchor: "south")
 }))
 
-Halving the width of the band roughly halves the chance of a near tie.
+Only $t$ is restricted to this interval. Wherever $p_C$ lies, the thresholds within $epsilon$ of it span at most $2 epsilon$.
 
 *Quantum solver*: estimate $p_C$ by running $C$ repeatedly. Abstain only if the confidence interval contains $t$. More runs shrink that interval.
 
 == Why Two Queries?
 
 Given an $class.AvgBQP$ scheme $A$ and input $x$, write down two circuits:
-#align(center, [$C_b(x) "accepts exactly when" A(x; delta) = b, quad b in {0,1}.$])
+#align(center, [$C_b (x) "accepts exactly when" A(x; delta) = b, quad b in {0,1}.$])
 
-Ask $K$ about each circuit with a fresh random threshold. Return the unique accepted bit, or $bot$ if neither passes.
+#align(center, cetz.canvas(length: 1cm, {
+  import cetz.draw: content, line, rect
 
-- *Every supported input*: the wrong bit has probability $<= 1/4 < t$.
-- *Good inputs*: the correct bit has probability $> 1/2 > t$.
+  let width = 23
+  for (lo, hi, color, label) in (
+    (0, 1 / 4, rgb("#fce7ca"), [*Wrong bit* \ (all supported inputs)]),
+    (5 / 16, 7 / 16, rgb("#dce6fb"), [*Random $t$*]),
+    (1 / 2, 1, rgb("#d6efe8"), [*Correct bit* \ (good inputs)]),
+  ) {
+    rect((width * lo, 0), (width * hi, 0.5), fill: color, stroke: none)
+    content((width * (lo + hi) / 2, -0.2), align(center, text(0.75em, label)), anchor: "north")
+  }
+  line((0, 0.25), (width, 0.25))
+  for (p, label) in ((0, $0$), (1 / 4, $1/4$), (5 / 16, $5/16$), (7 / 16, $7/16$), (1 / 2, $1/2$), (1, $1$)) {
+    line((width * p, -0.05), (width * p, 0.55))
+    content((width * p, 0.7), text(0.85em, label), anchor: "south")
+  }
+}))
+
+Ask $K$ about each circuit with a fresh threshold. Return the unique bit that passes, or $bot$ if neither passes.
 
 A “no” for $C_1$ alone doesn't imply $0$: $A$ might mostly abstain.
 
-== How One Sampler Covers Every Reduction
+== Domination Condition: Universal Distribution
 
-*Sampler $nu$*: run a random classical program with a time limit to generate $C$, then draw $t$ as before.
+Why sample a *program* rather than a uniformly random circuit?
 
-One program reproduces the reduction's circuit distribution:
-#align(center, [$x tilde D_n quad -> quad b tilde {0,1} quad -> quad C_b(x).$])
+For each reduction, some fixed program $G$ samples its circuits:
+#align(center, [$x tilde D_n quad -> quad b tilde {0,1} quad -> quad C_b (x).$])
 
 With padding, this program gets inverse-polynomial weight. Since $t$ is drawn the same way, $nu$ *dominates* the queries.
 
 *If $(K,nu)$ has an $class.AvgBPP$ solver*, then
 #align(center, [$class.AvgBQP_class.PSamp = class.AvgBPP_class.PSamp.$])
+
+= Connection to Universal Search/Sampling?
 
 ==
 
