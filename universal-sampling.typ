@@ -292,13 +292,49 @@ So far, we have only considered search problems, where we are given some $(x, V)
 
 Instead of a predicate $V: X times Y -> {0,1}$, what if we are given some joint probability distribution $P_(X,Y)$ over $X times Y$ and asked to sample from the conditional distribution $P_x = P_(Y|X=x)$ for some input $x in X$? Is there a way to sample from $P_x$ efficiently without knowing the specific algorithm that samples from $P_x$?
 
+For now, we will assume that $Y$ is finite and therefore has some enumeration $Y = {y_1, y_2, ..., y_n}$.
+
 == Inverse Transform Sampling
 
-== Universal Sampling
+Given a way to calculate $P_x$ and a way to iterate over $Y$, we can use the inverse transform sampling algorithm to sample from the distribution described by $P_x$.
 
-#algorithm[Universal Sampling][
+#algorithm[Inverse Transform Sampling][
   - *input*: a string $x in X$ and a computable probability mass function $P_x: Y -> [0,1]$.
   - *output*: a sample $y in Y$ drawn from the distribution $P_x$.
+
+  + sample $t tilde "Uniform"[0, 1)$
+  + $p <- 0$
+  + *for* i = 1 to n *do*
+    + $p <- p + P_x (y_i)$
+    + *if* $t < p$ *then* return $y_i$
+]
+
+This has expected runtime
+$ EE[T_"ITS" (x)] = sum_(k=1)^n k P_x (y_k). $
+
+However, one can imagine a distribution where most of the probability mass is concentrated on a single outcome, but that to get to that outcome, one has to iterate through a large number of low-probability outcomes first. In this case, the expected runtime of inverse transform sampling can be quite large. Is it possible to do better?
+
+== Universal Sampling by Discovery
+
+#algorithm[Universal Sampling by Discovery][
+  - *input*: a string $x in X$ and a computable probability mass function $P_x: Y -> [0,1]$.
+  - *output*: a sample $y in Y$ drawn from the distribution $P_x$.
+
+  + sample $t tilde "Uniform"[0, 1)$
+  + $p <- 0$
+  + *for* i = 1 to infinity *do*
+    + $B <- 2^i$
+    + *for* each program $A$ where $abs(A) <= i$ *do*
+      + $omega_A <- 2^(-abs(A))$
+      + time budget $<- B omega_A$
+      + *while* remaining time budget > 0 *do*
+        + run $A$ on input $x$ with fresh randomness within the remaining time budget
+
+        + *if* $A(x)$ halts with output $y$ within the time budget *then*
+          + run $P_x (y)$ within the remaining time budget
+          + *if* $P_x (y)$ halts and $P_x (y) > 0$ *then*
+            + $p <- p + P_x (y)$
+            + *if* $t < p$ *then* return $y$
 ]
 
 == Properties of Universal Sampling
