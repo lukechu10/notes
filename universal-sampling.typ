@@ -316,12 +316,15 @@ However, one can imagine a distribution where most of the probability mass is co
 
 == Universal Sampling by Discovery
 
+Instead of iterating through all possible outcomes in order, what if we instead discovered them through a Levin-style universal search? This leads to the idea of universal sampling by discovery, which is a generalisation of Levin's universal search to sampling problems.
+
 #algorithm[Universal Sampling by Discovery][
   - *input*: a string $x in X$ and a computable probability mass function $P_x: Y -> [0,1]$.
   - *output*: a sample $y in Y$ drawn from the distribution $P_x$.
 
   + sample $t tilde "Uniform"[0, 1)$
   + $p <- 0$
+  + $S <- emptyset$
   + *for* i = 1 to infinity *do*
     + $B <- 2^i$
     + *for* each program $A$ where $abs(A) <= i$ *do*
@@ -331,10 +334,21 @@ However, one can imagine a distribution where most of the probability mass is co
         + run $A$ on input $x$ with fresh randomness within the remaining time budget
 
         + *if* $A(x)$ halts with output $y$ within the time budget *then*
-          + run $P_x (y)$ within the remaining time budget
-          + *if* $P_x (y)$ halts and $P_x (y) > 0$ *then*
-            + $p <- p + P_x (y)$
-            + *if* $t < p$ *then* return $y$
+          + *if* $y in.not S$ *then*
+            + $S <- S union {y}$
+            + run $P_x (y)$ within the remaining time budget
+            + *if* $P_x (y)$ halts and $P_x (y) > 0$ *then*
+              + $p <- p + P_x (y)$
+              + *if* $t < p$ *then* return $y$
+]
+
+In particular, Levin's universal search algorithm is a special case of universal sampling by discovery, where the distribution $P_x$ is peaked on a single outcome $y$ such that $V(x, y) = 1$.
+
+#remark[
+  Note that for universal search, we are allowed to have multiple valid solutions $y$ such that $V(x, y) = 1$. If we were to have $P_x$ be uniform over all valid solutions, this is not necessarily the same as the original universal search problem since universal search can always return the first valid solution it finds.
+
+  This, however, can be overcome by considering equivalence classes of valid solutions and sampling equivalence classes instead of individual solutions.
+  TODO: formalise this notion of equivalence classes and show that universal sampling can be used to solve universal search.
 ]
 
 == Properties of Universal Sampling
